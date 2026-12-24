@@ -1,3 +1,4 @@
+from fnmatch import fnmatchcase
 import json
 import os
 import re
@@ -25,12 +26,9 @@ class TestProjeto(unittest.TestCase):
         regras = CONFIG["permission"]
         self.assertEqual(next(iter(regras)), "*")
         self.assertEqual(regras["*"], "deny")
-        self.assertEqual(set(regras), {"*", "read", "question", "skill", "task", "consulta_cloud", "consulta_cloud *", "consulta_cli", "consulta_cli *", "validar_roteiro"})
-        self.assertEqual(regras["validar_roteiro"], "ask")
-        self.assertEqual(regras["consulta_cli"], "ask")
-        self.assertEqual(regras["consulta_cli *"], "ask")
-        self.assertEqual(regras["consulta_cloud"], "ask")
-        self.assertEqual(regras["consulta_cloud *"], "ask")
+        self.assertEqual(set(regras), {"*", "read", "question", "skill", "task", "consulta_cloud", "consulta_cli", "consulta_validar_roteiro"})
+        for consulta in ("consulta_cloud", "consulta_cli", "consulta_validar_roteiro"):
+            self.assertEqual(regras[consulta], "ask")
         self.assertEqual(regras["read"]["*"], "deny")
         self.assertEqual(regras["skill"], {"*": "deny", **dict.fromkeys(SKILLS, "allow")})
         subs = AGENTES.keys() - {"cloud-soc"}
@@ -80,6 +78,7 @@ class TestProjeto(unittest.TestCase):
 
         config = debug("config")
         self.assertEqual(config["default_agent"], "cloud-soc")
+        self.assertEqual(config["mcp"], CONFIG["mcp"])
         self.assertTrue(COMANDOS.keys() <= config["command"].keys())
         self.assertTrue(SKILLS.keys() <= {s["name"] for s in debug("skill")})
         for nome in AGENTES:
@@ -88,14 +87,19 @@ class TestProjeto(unittest.TestCase):
             self.assertEqual(agente["mode"], "primary" if principal else "subagent")
             ferramentas = agente["tools"]
             self.assertTrue(ferramentas["skill"] and ferramentas["read"])
-            for consulta in ("consulta_cloud", "consulta_cli", "validar_roteiro"):
-                self.assertEqual(ferramentas[consulta], nome != "parecer", (nome, consulta))
-            self.assertEqual(ferramentas["ler_anexo"], nome == "parecer")
-            self.assertEqual(ferramentas["emitir_parecer"], nome == "parecer")
-            self.assertEqual(ferramentas["ler_emissao"], nome == "validador")
-            self.assertEqual(ferramentas["validar_emissao"], nome == "validador")
-            self.assertEqual(ferramentas["ler_reteste"], nome == "validador")
-            self.assertEqual(ferramentas["retestar_emissao"], nome == "validador")
+            # O comando de depuração não lista ferramentas MCP. Avalie as regras efetivas: a última que casa decide.
+            def acao(ferramenta):
+                return [r["action"] for r in agente["permission"]
+                        if fnmatchcase(ferramenta, r["permission"]) and r["pattern"] == "*"][-1]
+            for consulta in ("consulta_cloud", "consulta_cli", "consulta_validar_roteiro"):
+                self.assertEqual(acao(consulta), "deny" if nome == "parecer" else "ask", (nome, consulta))
+            for exclusivo, permitidas in {
+                "parecer": ("documentos_ler_anexo", "documentos_emitir_parecer"),
+                "validador": ("documentos_ler_emissao", "documentos_ler_reteste",
+                              "consulta_validar_emissao", "consulta_retestar_emissao"),
+            }.items():
+                for ferramenta in permitidas:
+                    self.assertEqual(acao(ferramenta), "allow" if nome == exclusivo else "deny", (nome, ferramenta))
             self.assertEqual(ferramentas["task"], principal)
-            for acao in ["edit", "write", "bash", "webfetch", "websearch"]:
-                self.assertFalse(ferramentas[acao], (nome, acao))
+            for bloqueada in ["edit", "write", "bash", "webfetch", "websearch"]:
+                self.assertFalse(ferramentas.get(bloqueada), (nome, bloqueada))

@@ -15,7 +15,7 @@ Projeto em português para equipes que investigam alertas, avaliam riscos e vali
 ## Primeiro uso
 
 1. Instale o [OpenCode](https://opencode.ai/docs/) e o Git. Use um modelo autorizado para os dados do caso, com suporte a chamadas de ferramentas. O projeto não fixa o provedor nem o modelo.
-2. No **terminal**, clone o projeto, confira o [perfil de permissões](opencode.json) e os [plugins locais](.opencode/plugins). Inicie o OpenCode na raiz do clone.
+2. No **terminal**, clone o projeto, confira o [perfil de permissões](opencode.json) e os [servidores MCP locais](.opencode/mcp), escritos em Python 3.10+ sem dependências. Inicie o OpenCode na raiz do clone.
 
 ```bash
 git clone https://github.com/carvalho-es/cloud-security-opencode.git
@@ -33,7 +33,7 @@ O projeto foi testado no Linux com OpenCode 1.19.6. Em outra versão, confira o 
 - Um **agente** é o especialista que responde. Escreva `@aws`, por exemplo, para direcionar a pergunta. Sem menção, `cloud-soc` decide quem deve participar.
 - Um **comando** inicia uma rotina. Escreva `/triagem` seguido da descrição sanitizada de um alerta.
 - Uma **skill** contém o procedimento que orienta o agente. Ele a carrega conforme a tarefa. Você também pode pedir que siga uma skill pelo nome.
-- Uma **ferramenta** realiza uma ação específica, como ler um anexo ou consultar a nuvem. Cada invocação de CLI exige **Allow once** no OpenCode.
+- Uma **ferramenta** realiza uma ação específica, como ler um anexo ou consultar a nuvem. Cada invocação de CLI exige sua confirmação individual em um [terminal separado](#consultas-com-autorização).
 
 ## Parecer e validação
 
@@ -41,7 +41,7 @@ O `@parecer` avalia o desenho antes da implantação. O `@validador` confere a i
 
 ### 1. Preparar a leitura e a geração de Word
 
-Na raiz do clone, execute uma vez no terminal com Python 3.10 ou superior. O plugin encontra esse ambiente automaticamente.
+Na raiz do clone, execute uma vez no terminal com Python 3.10 ou superior. O servidor MCP de documentos encontra esse ambiente automaticamente.
 
 ```bash
 python3 -m venv local/venv-parecer
@@ -109,7 +109,7 @@ Use a mesma versão do parecer e os mesmos alvos. O primeiro pedido abaixo mostr
 @validador Reteste os desvios e pendências de PC-42 versão 1.0 e gere o Word de evolução.
 ```
 
-O agente usa o relatório mais recente da versão. Para escolher outra rodada, informe o nome exato do arquivo em `validacoes/`. O plugin seleciona os testes com desvio, inconclusivos ou não executados. **Cada nova consulta exige Allow once.** Testes conformes conservam a evidência e a data originais. Pendências manuais continuam sob revisão humana.
+O agente usa o relatório mais recente da versão. Para escolher outra rodada, informe o nome exato do arquivo em `validacoes/`. A ferramenta seleciona os testes com desvio, inconclusivos ou não executados. **Cada nova consulta exige confirmação individual.** Testes conformes conservam a evidência e a data originais. Pendências manuais continuam sob revisão humana.
 
 O novo Word compara os resultados, identifica correções confirmadas e desvios ainda abertos e mostra os próximos passos. Uma consulta recusada não encerra um desvio. Se não houver teste automático pendente, o comparativo é gerado sem consultar a nuvem. Veja [como escolher a base e interpretar a evolução](docs/documentos.md#reteste-seletivo).
 
@@ -126,10 +126,17 @@ mkdir -p "$HOME/.config/cloud-security-opencode"
 
 1. Edite `~/.config/cloud-security-opencode/alvos.json` fora do chat. Remova alvos não utilizados e substitua os valores fictícios. Nunca inclua senhas ou tokens. Consulte o [exemplo de configuração](exemplos/alvos.exemplo.json).
 2. Use um alias por conta, região e recurso. Um marcador como `:bucket` resolve o nome localmente. Confira se o perfil e o recurso correspondem ao ambiente pretendido.
-3. Abra uma sessão nova e peça uma leitura, por exemplo `@aws Verifique aws-identidade no alvo auditoria.`
-4. Escolha **Allow once** para aprovar somente aquela chamada ou **Reject** para recusá-la. **Allow always** e um “sim” no chat não autorizam a execução. Se mudar um alias, rejeite o pedido pendente e revise o escopo.
+3. Em **outro terminal**, na raiz do clone, abra o confirmador e mantenha-o visível. Sem ele, nenhuma consulta é executada.
 
-Uma invocação pode paginar e gerar custos. O plugin verifica operações e parâmetros, reduz as respostas localmente e recusa comandos que não consegue validar. A cobertura excede os 12 atalhos e varia por CLI. O `@parecer` tem consultas bloqueadas. Leia os [limites e exemplos por provedor](docs/consultas.md) antes de usar dados reais.
+```bash
+python3 .opencode/mcp/aprovar.py
+```
+
+4. Abra uma sessão nova e peça uma leitura, por exemplo `@aws Verifique aws-identidade no alvo auditoria.`
+5. No OpenCode, escolha **Allow once** para encaminhar a chamada. Esse pedido mostra apenas o nome da ferramenta.
+6. No confirmador, confira o alias e o comando completo. Digite `s` para executar somente aquela consulta. Qualquer outra resposta recusa. **Allow always** e um “sim” no chat não substituem essa etapa. Se mudar um alias, recuse o pedido pendente e revise o escopo.
+
+Uma invocação pode paginar e gerar custos. O servidor verifica operações e parâmetros, reduz as respostas localmente e recusa comandos que não consegue validar. A cobertura excede os 12 atalhos e varia por CLI. O `@parecer` tem consultas bloqueadas. Leia os [limites e exemplos por provedor](docs/consultas.md) antes de usar dados reais.
 
 ## Agentes
 
@@ -203,13 +210,13 @@ O agente escolhe a ferramenta. No uso normal, basta indicar a tarefa, o escopo e
 
 | Ferramenta | Função |
 | --- | --- |
-| `ler_anexo` | Lê uma parte do documento ou imagem indicado em `local/iniciativas/` |
-| `emitir_parecer` | Confere os vínculos entre riscos e testes e grava o par Word e JSON sem sobrescrever versões |
-| `ler_emissao` | Recupera o par local e gera uma referência para detectar mudanças durante a validação |
-| `validar_emissao` | Executa o JSON do par revisado com autorização por consulta e grava o Word de resultados |
-| `ler_reteste` | Confere o relatório anterior e identifica os testes em aberto sem executar consultas |
-| `retestar_emissao` | Repete os testes automáticos em aberto e gera um Word comparativo, com autorização por consulta |
-| `validar_roteiro` | Avalia um JSON avulso, sem o Word de origem, e retorna os resultados no chat |
+| `documentos_ler_anexo` | Lê uma parte do documento ou imagem indicado em `local/iniciativas/` |
+| `documentos_emitir_parecer` | Confere os vínculos entre riscos e testes e grava o par Word e JSON sem sobrescrever versões |
+| `documentos_ler_emissao` | Recupera o par local e gera uma referência para detectar mudanças durante a validação |
+| `consulta_validar_emissao` | Executa o JSON do par revisado com autorização por consulta e grava o Word de resultados |
+| `documentos_ler_reteste` | Confere o relatório anterior e identifica os testes em aberto sem executar consultas |
+| `consulta_retestar_emissao` | Repete os testes automáticos em aberto e gera um Word comparativo, com autorização por consulta |
+| `consulta_validar_roteiro` | Avalia um JSON avulso, sem o Word de origem, e retorna os resultados no chat |
 | `consulta_cli` | Prepara uma leitura com argumentos específicos para uma das cinco CLIs |
 | `consulta_cloud` | Usa um dos [12 atalhos de consulta](docs/consultas.md#atalhos-de-consulta_cloud) com escopo e resumo predefinidos |
 
@@ -229,7 +236,7 @@ O exemplo tem cinco avaliações aplicáveis, quatro concluídas e duas conforme
 | --- | --- |
 | [AGENTS.md](AGENTS.md) e [opencode.json](opencode.json) | Instruções comuns, agente principal e permissões do projeto |
 | [Agentes](.opencode/agents), [comandos](.opencode/commands) e [skills](.opencode/skills) | Personalizar especialistas, entradas do chat e procedimentos |
-| [Plugins](.opencode/plugins) e [bibliotecas](.opencode/lib) | Revisar as ferramentas, autorizações, validação de parâmetros e tratamento dos resultados |
+| [Servidores MCP](.opencode/mcp) | Revisar as ferramentas, autorizações, validação de parâmetros e tratamento dos resultados |
 | [Consultas KQL](consultas/kql) | Exemplos de laboratório, entradas no Entra ID, alterações de função, eventos AWS e atraso dos logs |
 | [Modelos de registro](modelos) | Estruturas para incidente, hunting, achado, controle, exceção, turno, parecer e validação |
 | [Controles](docs/controles.md) e [fontes técnicas](docs/fontes.md) | Conferir o NIST CSF 2.0, o CSA CCM v4.1 e referências dos provedores |
@@ -242,4 +249,4 @@ O exemplo tem cinco avaliações aplicáveis, quatro concluídas e duas conforme
 
 **Use apenas dados sanitizados.** A pasta `local/` é ignorada pelo Git. O conteúdo lido, imagens, aliases e resumos podem permanecer no histórico da sessão e seguir para o provedor do modelo. Não envie credenciais, identificadores reais, logs brutos, arquivos de estado ou dados pessoais. Guarde evidências oficiais em sistemas autorizados.
 
-O perfil do kit desativa o compartilhamento de sessões e snapshots e bloqueia por padrão shell, escrita geral e acesso à web. As ferramentas documentais gravam somente nas pastas previstas. Confira as permissões efetivas após atualizar modelos, plugins ou configurações administrativas. Os agentes propõem correções. A equipe responsável decide e executa as mudanças pelo processo aprovado.
+O perfil do kit desativa o compartilhamento de sessões e snapshots e bloqueia por padrão shell, escrita geral e acesso à web. As ferramentas documentais gravam somente nas pastas previstas. Confira as permissões efetivas após atualizar modelos, servidores MCP ou configurações administrativas. Os agentes propõem correções. A equipe responsável decide e executa as mudanças pelo processo aprovado.

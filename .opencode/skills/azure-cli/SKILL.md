@@ -4,7 +4,7 @@ description: Executa leituras aprovadas com consulta_cli ou consulta_cloud e pre
 ---
 # Leitura Azure
 
-Para consultas reais use consulta_cli com o alias local e argumentos em vetor, por exemplo `["az","network","nsg","list","--resource-group",":grupo"]`. Para resumos específicos, consulta_cloud mantém os atalhos azure-conta, azure-diagnostico e azure-atividade. Consulte docs/consultas.md para conhecer parâmetros e limites. Cada chamada exige Allow once. Em caso de recusa, pare. Os exemplos abaixo são para conferência manual e podem retornar mais dados que o plugin.
+Para consultas reais use consulta_cli com o alias local e argumentos em vetor, por exemplo `["az","network","nsg","list","--resource-group",":grupo"]`. Para resumos específicos, consulta_cloud mantém os atalhos azure-conta, azure-diagnostico e azure-atividade. Consulte docs/consultas.md para conhecer parâmetros e limites. Cada chamada exige a confirmação do operador no confirmador local. Em caso de recusa, pare. Os exemplos abaixo são para conferência manual e podem retornar mais dados que a ferramenta.
 
 Use sessão já autenticada com leitura mínima. O analista define localmente assinatura e ID completo de um recurso dessa assinatura. Confira tenant e assinatura no primeiro resultado antes de continuar. Não mude os padrões da sessão.
 

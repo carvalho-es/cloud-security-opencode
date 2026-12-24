@@ -4,7 +4,7 @@ description: Executa leituras aprovadas com consulta_cli ou consulta_cloud e pre
 ---
 # Leitura Google Cloud
 
-Para consultas reais use consulta_cli com o alias local e argumentos em vetor, por exemplo `["gcloud","compute","firewall-rules","list","--limit","20"]`. Para resumos específicos, consulta_cloud mantém os atalhos gcp-sink e gcp-iam. Consulte docs/consultas.md para conhecer parâmetros e limites. Cada chamada exige Allow once. Em caso de recusa, pare. Os exemplos abaixo são para conferência manual e podem retornar mais dados que o plugin.
+Para consultas reais use consulta_cli com o alias local e argumentos em vetor, por exemplo `["gcloud","compute","firewall-rules","list","--limit","20"]`. Para resumos específicos, consulta_cloud mantém os atalhos gcp-sink e gcp-iam. Consulte docs/consultas.md para conhecer parâmetros e limites. Cada chamada exige a confirmação do operador no confirmador local. Em caso de recusa, pare. Os exemplos abaixo são para conferência manual e podem retornar mais dados que a ferramenta.
 
 Confirme fora do chat a configuração selecionada, conta, eventual impersonação e projeto. Use uma configuração existente de leitura. Se houver solicitação para habilitar API ou mudar configuração, pare. Use apenas nomes locais validados. Substitua a janela ilustrativa por um intervalo UTC autorizado.
 

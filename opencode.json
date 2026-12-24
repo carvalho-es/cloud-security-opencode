@@ -3,6 +3,18 @@
   "default_agent": "cloud-soc",
   "share": "disabled",
   "snapshot": false,
+  "mcp": {
+    "consulta": {
+      "type": "local",
+      "command": ["python3", "-I", "-B", ".opencode/mcp/consulta.py"],
+      "enabled": true
+    },
+    "documentos": {
+      "type": "local",
+      "command": ["python3", "-I", "-B", ".opencode/mcp/documentos.py"],
+      "enabled": true
+    }
+  },
   "permission": {
     "*": "deny",
     "read": {
@@ -52,9 +64,7 @@
       "oci": "allow"
     },
     "consulta_cloud": "ask",
-    "consulta_cloud *": "ask",
     "consulta_cli": "ask",
-    "consulta_cli *": "ask",
-    "validar_roteiro": "ask"
+    "consulta_validar_roteiro": "ask"
   }
 }

@@ -4,7 +4,7 @@ description: Executa leituras aprovadas com consulta_cli ou consulta_cloud e pre
 ---
 # Leitura AWS
 
-Para consultas reais use consulta_cli com o alias local e argumentos em vetor, por exemplo `["aws","ec2","describe-instances","--max-items","20"]`. Para resumos específicos, consulta_cloud mantém os atalhos aws-identidade, aws-trilha, aws-seletores e aws-bucket. Consulte docs/consultas.md para conhecer parâmetros e limites. Cada chamada exige Allow once. Em caso de recusa, pare. Os exemplos abaixo são para conferência manual e podem retornar mais dados que o plugin.
+Para consultas reais use consulta_cli com o alias local e argumentos em vetor, por exemplo `["aws","ec2","describe-instances","--max-items","20"]`. Para resumos específicos, consulta_cloud mantém os atalhos aws-identidade, aws-trilha, aws-seletores e aws-bucket. Consulte docs/consultas.md para conhecer parâmetros e limites. Cada chamada exige a confirmação do operador no confirmador local. Em caso de recusa, pare. Os exemplos abaixo são para conferência manual e podem retornar mais dados que a ferramenta.
 
 Peça ao operador que defina localmente perfil temporário de leitura, região de origem da trilha e ARN autorizado. Mantenha identificadores fora da conversa. Os exemplos são Bash, escolha apenas o bloco pertinente. Pare se a conta ou o papel diferirem do esperado.
 
