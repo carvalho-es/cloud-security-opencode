@@ -164,10 +164,12 @@ def gcp_iam(t):
 
 def onprem_pod(t):
     def summarize(text):
-        scc, host = (text.split("|") + [""])[:2]
+        # A API omite hostNetwork quando é false. O separador comprova que o oc leu o pod e aplicou o modelo.
+        scc, *rest = text.split("|")
+        host = rest[0] if len(rest) == 1 else None
         return {"scc": choice(scc, ["privileged", "anyuid", "restricted", "restricted-v2", "nonroot", "nonroot-v2",
                                     "hostnetwork", "hostnetwork-v2"]),
-                "hostNetwork": {"true": True, "false": False}.get(host)}
+                "hostNetwork": {"true": True, "false": False, "": False}.get(host)}
     return oc(t, "pod", "pod", r'{.metadata.annotations.openshift\.io/scc}{"|"}{.spec.hostNetwork}', summarize)
 
 

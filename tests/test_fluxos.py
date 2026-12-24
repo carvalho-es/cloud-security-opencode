@@ -105,7 +105,9 @@ class Roteiro(unittest.TestCase):
         cloud = {"metodo": "consulta_cloud", "esperado": {"hostNetwork": False}}
         for operation in ("onprem-pod", "ocp-pod"):
             for output, state in (("restricted-v2|false", "ATENDIDO"), ("privileged|true", "DESVIO"),
-                                  ("restricted-v2|", "INCONCLUSIVO")):
+                                  ("restricted-v2|", "ATENDIDO"),
+                                  ("|", "ATENDIDO"), ("", "INCONCLUSIVO"), ("restricted-v2", "INCONCLUSIVO"),
+                                  ("a|b|", "INCONCLUSIVO"), ("restricted-v2|outro", "INCONCLUSIVO")):
                 with self.subTest(operation=operation, output=output):
                     result = validate(script(**cloud, operacao=operation), TARGETS,
                                       lambda method, item, plan: answer(plan, plan["summarize"](output)))

@@ -71,7 +71,7 @@ O [gerador](../scripts/gerar_referencia.py) é um utilitário de manutenção. P
 | azure-atividade | az monitor activity-log list no ID de recurso, última hora, até 50 | Total da amostra, falhas e limite |
 | gcp-sink | gcloud logging sinks describe no projeto | Desativação, presença de filtro e exclusões |
 | gcp-iam | gcloud logging read no projeto, Admin Activity com SetIamPolicy, última hora, até 50 | Total da amostra, erros e limite |
-| onprem-pod | oc get pod no contexto e projeto | SCC conhecida e hostNetwork |
+| onprem-pod | oc get pod no contexto e projeto | SCC conhecida e hostNetwork, com campo ausente lido como `false` |
 | onprem-rota | oc get route no contexto e projeto | Terminação TLS e política HTTP |
 | onprem-rede | oc get networkpolicy no contexto e projeto | Quantidade de políticas |
 
