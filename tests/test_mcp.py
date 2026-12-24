@@ -88,6 +88,7 @@ class Protocolo(Base):
             client = self.client(name)
             result = client.request("initialize", INIT)["result"]
             self.assertEqual((result["protocolVersion"], result["serverInfo"]["name"]), ("2025-11-25", name))
+            self.assertIn(f"começa com {name}_.", result["instructions"])
             client.send("notifications/initialized")
             self.assertEqual(client.request("ping")["result"], {})
             tools = client.request("tools/list")["result"]["tools"]

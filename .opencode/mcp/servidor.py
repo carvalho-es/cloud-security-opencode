@@ -24,6 +24,13 @@ class Server:
         self.lock = Lock()
         self.calls = {}
 
+    def instructions(self):
+        # O OpenCode não corrige um nome sem prefixo. A chamada falha antes de chegar ao servidor.
+        example = next(iter(self.tools))
+        return (f"O nome de toda ferramenta deste servidor começa com {self.name}_. Use {self.name}_{example}, nunca "
+                f"{example}. Use somente as que aparecem na sua lista de ferramentas. Um erro de ferramenta indisponível "
+                "por falta do prefixo não executou nada: corrija o nome e chame de novo.")
+
     def send(self, **message):
         line = json.dumps({"jsonrpc": "2.0", **message}, separators=(",", ":")).encode() + b"\n"
         with self.lock:
@@ -91,7 +98,8 @@ class Server:
             version = params.get("protocolVersion")
             self.send(id=key, result={
                 "protocolVersion": version if version in VERSIONS else VERSIONS[0],
-                "capabilities": {"tools": {}}, "serverInfo": {"name": self.name, "version": "1.0.0"}})
+                "capabilities": {"tools": {}}, "serverInfo": {"name": self.name, "version": "1.0.0"},
+                "instructions": self.instructions()})
         elif method == "ping":
             self.send(id=key, result={})
         elif method == "tools/list":

@@ -51,6 +51,15 @@ class TestProjeto(unittest.TestCase):
                     self.assertIsNotNone(skill)
                     self.assertIn(skill[1], SKILLS)
 
+    def test_ferramentas_citadas_com_prefixo(self):
+        curtos = r"(?:ler_(?:anexo|emissao|reteste)|emitir_parecer|(?:validar|retestar)_emissao|validar_roteiro)"
+        arquivos = [*AGENTES.values(), *COMANDOS.values(), *SKILLS.values(), RAIZ / "AGENTS.md", RAIZ / "README.md",
+                    *(p for pasta in ("docs", "modelos", "exemplos") for p in (RAIZ / pasta).glob("*.md"))]
+        for path in arquivos:
+            with self.subTest(path=path):
+                texto = path.read_text().replace("nunca ler_anexo", "")
+                self.assertEqual(re.findall(rf"\b{curtos}\b", texto), [])
+
     def test_catalogo_readme(self):
         guia = (RAIZ / "README.md").read_text()
         for nome in COMANDOS:
