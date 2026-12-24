@@ -65,7 +65,8 @@ Também é possível descrever a iniciativa no chat. O especialista compara as f
 | --- | --- |
 | `parecer.docx` | Leia a recomendação, os riscos, as regras, os responsáveis e os critérios de aceite. Confira a origem de cada exigência |
 | `roteiro.json` | Revise os testes vinculados aos riscos e controles. Confira aliases, operações e valores esperados antes de autorizar a execução |
-| `validacoes/validacao-<UTC>-<identificador>.docx` | Após cada execução, consulte o relatório daquela rodada. Os arquivos anteriores são preservados |
+| `validacoes/validacao-<UTC>-<identificador>.docx` | Leia o resultado da validação integral. Os arquivos anteriores são preservados |
+| `validacoes/evolucao-<UTC>-<identificador>.docx` | Compare o reteste com o relatório anterior e confira as correções e pendências |
 
 Uma alteração do desenho exige uma nova versão. Mantenha o par original junto. Para entender a relação entre os arquivos, leia o [parecer fictício](exemplos/parecer.md), os [dados para o Word](exemplos/emissao.json) e o [roteiro de oito testes](exemplos/roteiro.json).
 
@@ -99,6 +100,19 @@ O [relatório de validação](docs/documentos.md#relatório-de-validação) most
 
 No [exemplo de armazenamento em S3](docs/parecer.md), T05 verifica a trilha. Mesmo quando ela está ativa, T06 ainda exige localizar uma leitura de objeto conhecida no sistema de monitoramento. A conformidade de T05 sozinha não encerra T06.
 
+### 5. Retestar somente desvios e pendências
+
+Use a mesma versão do parecer e os mesmos alvos. O primeiro pedido abaixo mostra a seleção sem consultar a nuvem. O segundo inicia o reteste.
+
+```text
+/retestar Mostre a prévia de PC-42 versão 1.0 com o último relatório. Não execute consultas.
+@validador Reteste os desvios e pendências de PC-42 versão 1.0 e gere o Word de evolução.
+```
+
+O agente usa o relatório mais recente da versão. Para escolher outra rodada, informe o nome exato do arquivo em `validacoes/`. O plugin seleciona os testes com desvio, inconclusivos ou não executados. **Cada nova consulta exige Allow once.** Testes conformes conservam a evidência e a data originais. Pendências manuais continuam sob revisão humana.
+
+O novo Word compara os resultados, identifica correções confirmadas e desvios ainda abertos e mostra os próximos passos. Uma consulta recusada não encerra um desvio. Se não houver teste automático pendente, o comparativo é gerado sem consultar a nuvem. Veja [como escolher a base e interpretar a evolução](docs/documentos.md#reteste-seletivo).
+
 ## Consultas com autorização
 
 Use o OpenCode interativo em máquina confiável. Instale somente as CLIs necessárias (`aws`, `az`, `gcloud`, `oci` ou `oc`). Faça a autenticação fora do chat com uma identidade de privilégios mínimos de leitura.
@@ -131,7 +145,7 @@ Uma invocação pode paginar e gerar custos. O plugin verifica operações e par
 | [@resposta](.opencode/agents/resposta.md) | Delimitar impacto de incidente e propor preservação, contenção e recuperação |
 | [@governanca](.opencode/agents/governanca.md) | Associar evidências a controles e preparar decisões sobre riscos, exceções e indicadores |
 | [@parecer](.opencode/agents/parecer.md) | Avaliar documentos e produzir o parecer Word e o roteiro JSON |
-| [@validador](.opencode/agents/validador.md) | Verificar a implantação, solicitar autorização por consulta e gerar o relatório Word |
+| [@validador](.opencode/agents/validador.md) | Validar a implantação ou retestar itens em aberto, com autorização por consulta e relatório Word |
 
 ## Comandos do dia a dia
 
@@ -152,6 +166,7 @@ Escreva o comando no chat e acrescente o contexto sanitizado. Para uma análise 
 | `/onprem` | Projeto, pod e mudança no cluster | Revisão das permissões, isolamento e auditoria no OpenShift |
 | `/parecer` | Iniciativa, documentos, fase e aliases | Word com a recomendação e JSON com os testes |
 | `/validar-projeto` | ID, versão e intenção de revisar ou executar | Revisão no chat ou relatório Word da execução local |
+| `/retestar` | ID, versão e, se necessário, nome do relatório anterior | Prévia da seleção ou Word com a evolução das correções |
 | `/controles` | Objetivo de segurança e evidência disponível | Associação a frameworks e lacunas de comprovação |
 | `/risco` | Achados, prazos e exceções | Priorização e decisões para os responsáveis |
 | `/turno` | Eventos, decisões e itens em aberto | Passagem de turno com responsáveis e prazos UTC |
@@ -192,6 +207,8 @@ O agente escolhe a ferramenta. No uso normal, basta indicar a tarefa, o escopo e
 | `emitir_parecer` | Confere os vínculos entre riscos e testes e grava o par Word e JSON sem sobrescrever versões |
 | `ler_emissao` | Recupera o par local e gera uma referência para detectar mudanças durante a validação |
 | `validar_emissao` | Executa o JSON do par revisado com autorização por consulta e grava o Word de resultados |
+| `ler_reteste` | Confere o relatório anterior e identifica os testes em aberto sem executar consultas |
+| `retestar_emissao` | Repete os testes automáticos em aberto e gera um Word comparativo, com autorização por consulta |
 | `validar_roteiro` | Avalia um JSON avulso, sem o Word de origem, e retorna os resultados no chat |
 | `consulta_cli` | Prepara uma leitura com argumentos específicos para uma das cinco CLIs |
 | `consulta_cloud` | Usa um dos [12 atalhos de consulta](docs/consultas.md#atalhos-de-consulta_cloud) com escopo e resumo predefinidos |

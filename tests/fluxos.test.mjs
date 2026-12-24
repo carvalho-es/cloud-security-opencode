@@ -264,3 +264,65 @@ test("falha do Word mantém a avaliação sem consultas adicionais", async () =>
   assert.equal(calls.length, 5)
   assert.deepEqual(result.resultados, saves[0].resultados)
 })
+
+const retest = { ...emission, anterior: "validacao-20261224T104317Z-6f181b68e1.docx", referenciaAnterior: "c".repeat(64) }
+function history(saves, selecionados, escopo) {
+  return async (op, args) => {
+    if (op === "ler_reteste") {
+      assert.equal(args.anterior, retest.anterior)
+      return { ...retest, roteiro: structuredClone(script), selecionados, escopo }
+    }
+    assert.equal(op, "salvar_reteste")
+    saves.push(args)
+    return { word: "evolucao.docx", evolucao: { anterior: args.anterior } }
+  }
+}
+
+test("reteste consulta somente os IDs em aberto, na ordem do roteiro e com autorização independente", async () => {
+  const saves = []
+  const { invoke, calls, prompts } = session(["once", "once"], history(saves, ["T07", "T05"]))
+  const result = JSON.parse(await invoke("retestar_emissao", retest))
+  assert.deepEqual(result.resultados.map(r => r.id), ["T05", "T07"])
+  assert.equal(calls.length, 2)
+  assert.match(prompts[0], /T05.*get-trail-status/)
+  assert.match(prompts[1], /T07.*get-bucket-versioning/)
+  assert.equal(result.relatorio, "evolucao.docx")
+  assert.equal(result.evolucao.anterior, retest.anterior)
+  assert.equal(saves[0].referenciaAnterior, retest.referenciaAnterior)
+  assert.doesNotMatch(JSON.stringify(result), /bucket-exemplo|escopo/)
+})
+
+test("sem itens automáticos pendentes o comparativo não inicia CLI", async () => {
+  const saves = []
+  const { invoke, calls, prompts } = session([], history(saves, []))
+  const result = JSON.parse(await invoke("retestar_emissao", retest))
+  assert.deepEqual(result.resultados, [])
+  assert.equal(prompts.length + calls.length, 0)
+  assert.equal(saves.length, 1)
+})
+
+test("recusa interrompe o reteste sem tentar os demais itens", async () => {
+  for (const answer of ["reject", "always"]) {
+    const saves = []
+    const { invoke, calls, prompts } = session([answer], history(saves, ["T02", "T05", "T07"]))
+    const result = JSON.parse(await invoke("retestar_emissao", retest))
+    assert.equal(result.interrompido, true)
+    assert.equal(prompts.length, 1)
+    assert.equal(calls.length, 0)
+    assert.deepEqual(saves[0].avaliacao.resultados.map(r => r.estado), ["INCONCLUSIVO", "NAO_EXECUTADO", "NAO_EXECUTADO"])
+  }
+})
+
+test("reteste recusa troca de relatório, mudança de alvos e substituição da seleção", async () => {
+  for (const [args, agent, scope] of [
+    [{ ...retest, referenciaAnterior: "d".repeat(64) }, "validador"],
+    [{ ...retest, selecionados: ["T01"] }, "validador"],
+    [retest, "cloud-soc"],
+    [retest, "validador", "a".repeat(64)],
+  ]) {
+    const saves = []
+    const { invoke, prompts } = session(["once"], history(saves, ["T05"], scope), agent)
+    await invoke("retestar_emissao", args)
+    assert.equal(prompts.length + saves.length, 0)
+  }
+})

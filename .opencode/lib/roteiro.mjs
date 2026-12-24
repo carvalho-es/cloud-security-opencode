@@ -58,11 +58,15 @@ export function compile(script, targets) {
   })
 }
 
-export async function validate(script, targets, perform) {
+export async function validate(script, targets, perform, selected) {
   const steps = compile(script, targets)
+  if (selected !== undefined) {
+    check(selected instanceof Set && steps.filter(s => selected.has(s.record.id)).length === selected.size)
+  }
   const results = []
   let stopped = false
   for (const { record, plan, tests, method, operation } of steps) {
+    if (selected && !selected.has(record.id)) continue
     if (!plan || stopped) {
       results.push({ ...record, estado: plan ? "NAO_EXECUTADO" : "PENDENTE_MANUAL" })
       continue

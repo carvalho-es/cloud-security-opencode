@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto"
+import { createHash, randomUUID } from "node:crypto"
 import { readFile } from "node:fs/promises"
 import { homedir } from "node:os"
 import { join } from "node:path"
@@ -65,36 +65,57 @@ export function createPlugin(load = targets, executePlan = run, document = proce
     return executePlan(plan, ctx.abort)
   }
 
-  async function runScript(script, ctx) {
+  async function runScript(script, ctx, round = {}) {
     const config = script.itens.every(i => i.metodo === "manual") ? {} : await load()
+    // Vincule os aliases à configuração efetiva sem enviar seus valores ao modelo.
+    const aliases = [...new Set(script.itens.map(i => i.alvo).filter(Boolean))]
+    const canonical = (_, value) => value && typeof value === "object" && !Array.isArray(value)
+      ? Object.fromEntries(Object.keys(value).sort().map(k => [k, value[k]])) : value
+    const scope = JSON.stringify(aliases.map(a => [a, config[a]]), canonical)
+    round.scope = createHash("sha256").update(scope).digest("hex")
+    if (round.previousScope && round.scope !== round.previousScope) throw new Error("Alvos alterados")
     return await validate(script, config, async (method, item, plan) => {
       const prefix = script.parecer + "/" + script.versao + "/" + item.id + " "
       const output = await perform(method, item.alvo, plan, ctx, prefix)
       return output === blocked ? null : output
-    })
+    }, round.selected)
   }
 
   // O modelo identifica a versão revisada. Somente o executor produz os resultados.
-  async function runEmission(args, ctx) {
-    if (ctx.agent !== "validador" || ctx.abort.aborted || !args || Object.keys(args).length !== 3
-        || !["parecer", "versao", "referencia"].every(k => typeof args[k] === "string")
-        || !/^[a-f0-9]{64}$/.test(args.referencia)) return "Emissão sem autorização ou referência inválida."
-    const { parecer, versao, referencia } = args
+  async function runEmission(args, ctx, retest = false) {
+    const keys = ["parecer", "versao", "referencia"]
+    if (retest) keys.push("anterior", "referenciaAnterior")
+    if (ctx.agent !== "validador" || ctx.abort.aborted || !args || Object.keys(args).length !== keys.length
+        || !keys.every(k => typeof args[k] === "string") || !/^[a-f0-9]{64}$/.test(args.referencia)
+        || (retest && !/^[a-f0-9]{64}$/.test(args.referenciaAnterior))) {
+      return "Emissão sem autorização ou referência inválida."
+    }
+    const { parecer, versao, referencia, anterior, referenciaAnterior } = args
+    const round = {}
     let evaluation
     try {
-      const pair = await document("ler_emissao", { parecer, versao, parte: 1 }, ctx.abort)
+      const pair = retest
+        ? await document("ler_reteste", { parecer, versao, anterior }, ctx.abort)
+        : await document("ler_emissao", { parecer, versao, parte: 1 }, ctx.abort)
       if (pair.erro || pair.referencia !== referencia || pair.roteiro.parecer !== parecer ||
           pair.roteiro.versao !== versao) return "Emissão alterada ou indisponível. Revise o par antes de executar."
+      if (retest) {
+        if (pair.anterior !== anterior || pair.referenciaAnterior !== referenciaAnterior ||
+            !Array.isArray(pair.selecionados)) return "Confira o relatório anterior. Nenhum reteste iniciado."
+        round.selected = new Set(pair.selecionados)
+        round.previousScope = pair.escopo
+      }
       const inicioUTC = new Date().toISOString()
-      const result = await runScript(pair.roteiro, ctx)
+      const result = await runScript(pair.roteiro, ctx, round)
       evaluation = { ...JSON.parse(result), inicioUTC, fimUTC: new Date().toISOString() }
     } catch {
       return "Validação interrompida. Confira a emissão, os aliases e o roteiro. Não tente novamente sem novo pedido."
     }
     // Uma recusa interrompe as CLIs. Ainda é possível registrar o resultado parcial local.
     try {
-      const saved = await document("salvar_validacao", { parecer, versao, referencia, avaliacao: evaluation })
-      if (saved.word) return JSON.stringify({ ...evaluation, relatorio: saved.word, contagens: saved.contagens })
+      const saved = await document(retest ? "salvar_reteste" : "salvar_validacao",
+        { ...args, escopo: round.scope, avaliacao: evaluation })
+      if (saved.word) return JSON.stringify({ ...evaluation, relatorio: saved.word, contagens: saved.contagens, evolucao: saved.evolucao })
     } catch { /* Preservar as evidências sanitizadas se o Word falhar. */ }
     return JSON.stringify({ ...evaluation, erro: "Não foi possível gravar o Word. Confira a versão e a pasta local. Não repita as consultas." })
   }
@@ -131,7 +152,16 @@ export function createPlugin(load = targets, executePlan = run, document = proce
           parecer: { type: "string" }, versao: { type: "string" },
           referencia: { type: "string", pattern: "^[a-f0-9]{64}$" },
         },
-        execute: runEmission,
+        execute: (args, ctx) => runEmission(args, ctx),
+      },
+      retestar_emissao: {
+        description: "Apenas após pedido explícito de reteste. Use os cinco campos devolvidos por ler_reteste. Repete apenas desvios e pendências, pede Allow once por consulta e grava um novo Word comparativo.",
+        args: {
+          parecer: { type: "string" }, versao: { type: "string" }, anterior: { type: "string" },
+          referencia: { type: "string", pattern: "^[a-f0-9]{64}$" },
+          referenciaAnterior: { type: "string", pattern: "^[a-f0-9]{64}$" },
+        },
+        execute: (args, ctx) => runEmission(args, ctx, true),
       },
       validar_roteiro: {
         description: "Executa um roteiro avulso revisado, sem Word. Para uma emissão local use validar_emissao. Cada etapa de CLI exige confirmação independente. Use apenas após pedido de validação. Veja docs/parecer.md.",

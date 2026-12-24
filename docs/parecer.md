@@ -86,3 +86,7 @@ O [relatório](../modelos/validacao.md) deve vincular cada condição pendente a
 ## Referências
 
 A análise pode usar [NIST SP 800-30 Rev. 1](https://csrc.nist.gov/pubs/sp/800/30/r1/final) para risco e [NIST SP 800-53A Rev. 5](https://csrc.nist.gov/pubs/sp/800/53/a/r5/final) para desenho da avaliação, em conjunto com o [guia de controles](controles.md). Para arquitetura, confira [AWS](https://docs.aws.amazon.com/wellarchitected/latest/security-pillar/welcome.html), [Azure](https://learn.microsoft.com/en-us/azure/well-architected/security/) e [Google Cloud](https://docs.cloud.google.com/architecture/framework/security). Para os exemplos de armazenamento, consulte [bloqueio público S3](https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html), [Azure Storage](https://learn.microsoft.com/en-us/azure/storage/blobs/anonymous-read-access-prevent) e [Cloud Storage](https://docs.cloud.google.com/storage/docs/public-access-prevention).
+
+## 4. Acompanhar correções
+
+Depois de uma validação, peça `/retestar Execute o reteste de PC-42 versão 1.0 com o último relatório.` O [reteste seletivo](documentos.md#reteste-seletivo) usa o JSON original e repete somente verificações automáticas com desvio ou pendência, com nova autorização por consulta. O Word compara a evolução e mantém em separado as evidências anteriores e as verificações manuais.

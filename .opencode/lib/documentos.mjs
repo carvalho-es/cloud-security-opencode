@@ -35,7 +35,11 @@ export function createDocuments(load = targets, processFile = processDocument) {
         if (op === "emitir_parecer") await check(input.roteiro)
         const result = await processFile(op, input, ctx.abort)
         if (result.erro) return "Falha documental. " + result.erro
-        if (op === "ler_emissao") await check(result.roteiro)
+        if (op === "ler_emissao" || op === "ler_reteste") await check(result.roteiro)
+        if (op === "ler_reteste") {
+          const { roteiro, escopo, ...preview } = result
+          return JSON.stringify(preview)
+        }
         const { imagem, ...data } = result
         const output = JSON.stringify(data)
         if (!imagem) return output
@@ -54,6 +58,9 @@ export function createDocuments(load = targets, processFile = processDocument) {
     emitir_parecer: tool("emitir_parecer", "parecer",
       "Grava um par inédito de Word e JSON locais, sem executar testes. Leia docs/documentos.md, exemplos/emissao.json e docs/parecer.md.",
       { relatorio: report, roteiro: script }),
+    ler_reteste: tool("ler_reteste", "validador",
+      "Prévia sem consultas. Use anterior igual a ultima ou o nome exato do Word na pasta validacoes da emissão. Retorna a base, referências e IDs que podem ser retestados.",
+      { parecer: str, versao: str, anterior: str }),
     ler_emissao: tool("ler_emissao", "validador",
       "Lê uma parte do parecer em Word e o roteiro JSON da versão indicada para revisão. Não executa consultas.",
       { parecer: str, versao: str, parte: part }),

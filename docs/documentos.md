@@ -72,3 +72,35 @@ O arquivo `local/pareceres/<ID>/v<versão>/validacoes/validacao-<UTC>-<identific
 - Sem testes automáticos, o relatório contém as evidências a obter com os responsáveis. Nenhuma CLI é acionada.
 - Em erro de gravação ou alteração do par após a coleta, confira os resultados retornados no chat. Não repita consultas sem novo pedido. O encerramento forçado da sessão pode impedir a gravação.
 - O relatório é uma proposta técnica. Encaminhe os desvios aos responsáveis, registre as evidências manuais e solicite nova validação após mudanças aprovadas.
+
+## Reteste seletivo
+
+Depois que os responsáveis informarem as correções, escolha uma validação anterior da **mesma emissão e do mesmo ambiente**. O reteste usa o roteiro original e cria um novo Word em `validacoes/`. As evidências, os documentos anteriores e o JSON do parecer são preservados.
+
+```text
+/retestar Mostre os testes em aberto de PC-42 versão 1.0 sem consultar ambientes.
+/retestar Execute o reteste de PC-42 versão 1.0 usando o último relatório. Gere o Word de evolução.
+```
+
+Por padrão, `ler_reteste` recebe `ultima` e considera o arquivo de validação ou evolução com o horário UTC mais recente no nome. Em empate, compara a hora de modificação e o nome. Para indicar uma rodada específica, acrescente ao pedido o nome exato, por exemplo `validacao-20261224T103000Z-a1b2c3d4e5.docx`. Use apenas o nome, sem caminho. O agente mostra qual arquivo servirá de referência. Uma prévia não aciona a CLI nem cria relatório.
+
+| Situação anterior | Tratamento |
+| --- | --- |
+| Conforme | Preserva a evidência e o horário originais. Nenhuma nova consulta para o item |
+| Desvio | Solicita nova consulta. Só considera corrigido quando todos os campos exigidos forem atendidos |
+| Inconclusivo ou não executado | Solicita nova consulta. Distingue comprovação de conformidade, desvio identificado e nova lacuna |
+| Pendente manual | Mantém a prova a obter e o responsável. A equipe registra a análise humana no sistema autorizado |
+
+A ferramenta `retestar_emissao` reabre o arquivo identificado pela prévia, compara as referências e aplica a seleção na ordem do roteiro. Não recebe do modelo comandos, lista de testes ou evidências. A autorização anterior não se transfere. Antes de cada CLI, confira a operação, o teste e o alias e escolha **Allow once** ou recuse. Recusa, erro de execução e divergência de identidade interrompem as consultas seguintes. O relatório parcial identifica a interrupção. A falta de evidência nova não encerra um desvio anterior.
+
+### Como interpretar o comparativo
+
+O arquivo `evolucao-<UTC>-<identificador>.docx` identifica a base e compara os totais, os horários e os valores observados antes e depois. Os conformes preservados aparecem separados dos testes selecionados. A contagem atual inclui os resultados preservados. A lista de desvios em aberto também acompanha desvios cujo último reteste foi inconclusivo ou ficou sem execução. Não some essa lista aos totais da tabela.
+
+No caso fictício de oito testes, T05 tinha desvio e quatro testes automáticos estavam conformes. Com T05 corrigido, apenas uma CLI precisa de autorização. A nova rodada consolida cinco conformidades e três revisões manuais. Outro reteste dessa rodada gera o comparativo sem CLI enquanto só restarem revisões manuais.
+
+### Compatibilidade e limites
+
+- Os novos relatórios carregam os resultados reduzidos no próprio DOCX para permitir rodadas sucessivas. O plugin compara referências do documento, da emissão e da configuração dos aliases usados. Se houver alteração, pare e revise o escopo. Essas verificações detectam inconsistências e não comprovam autoria nem verificam a sessão autenticada no provedor.
+- O leitor aceita o modelo original de validação com tabelas intactas e o mesmo roteiro. Como esse formato não guarda a referência dos alvos e do conteúdo completo do parecer, confirme manualmente que ambos continuam iguais antes de prosseguir. Em dúvida, solicite uma nova validação integral.
+- Mantenha o Word original sem edições. O agente interrompe o reteste se faltar uma base compatível. Uma mudança de versão ou ambiente exige outra avaliação. O reteste não detecta regressões nas configurações já conformes, inclusive na identidade quando ela já foi conferida. Verifique o contexto local antes de aprovar.

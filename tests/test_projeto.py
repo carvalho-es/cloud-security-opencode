@@ -94,6 +94,8 @@ class TestProjeto(unittest.TestCase):
             self.assertEqual(ferramentas["emitir_parecer"], nome == "parecer")
             self.assertEqual(ferramentas["ler_emissao"], nome == "validador")
             self.assertEqual(ferramentas["validar_emissao"], nome == "validador")
+            self.assertEqual(ferramentas["ler_reteste"], nome == "validador")
+            self.assertEqual(ferramentas["retestar_emissao"], nome == "validador")
             self.assertEqual(ferramentas["task"], principal)
             for acao in ["edit", "write", "bash", "webfetch", "websearch"]:
                 self.assertFalse(ferramentas[acao], (nome, acao))

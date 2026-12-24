@@ -16,6 +16,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from emissao import build, reference
 from leitura import archive, extract, word
 from validacao import build_validation, context
+from historico import compare, embed, previous, preview
+from evolucao import build_evolution
 from docx import Document
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -65,7 +67,7 @@ def dispatch(req, root=ROOT):
             raise Refused("Informe somente o nome do arquivo em local/iniciativas, sem caminho.")
         data = read(directory(local, "iniciativas") / name)
         return extract(name, data, args["parte"], args["modo"])
-    if op in ("ler_emissao", "salvar_validacao"):
+    if op in ("ler_emissao", "ler_reteste", "salvar_validacao", "salvar_reteste"):
         case, version = destination(local, args)
         target = directory(case, version)
         plan = json.loads(read(target / "roteiro.json"))
@@ -78,24 +80,46 @@ def dispatch(req, root=ROOT):
             raise Refused("Word e roteiro não correspondem à versão solicitada. Revise o par.")
         tables = context(doc, plan)
         stamp = hashlib.sha256(data + reference(plan).encode("ascii")).hexdigest()
-        if op == "salvar_validacao":
-            if args["referencia"] != stamp:
-                raise Refused("A emissão mudou durante a validação.")
-            output, counts = build_validation(doc, plan, args["avaliacao"], tables)
-            folder = directory(target, "validacoes", True)
-            date = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-            path = folder / f"validacao-{date}-{uuid4().hex[:10]}.docx"
-            with tempfile.TemporaryDirectory(dir=folder) as staging:
-                tmp = Path(staging) / "relatorio.docx"
-                tmp.write_bytes(output)
-                if path.exists() or path.is_symlink():
-                    raise Refused("O relatório já existe.")
-                tmp.rename(path)
-            return {"word": str(path.relative_to(root)), "contagens": counts}
-        n = args["parte"]
-        if type(n) is not int or not 1 <= n <= len(parts):
-            raise Refused("Parte inválida.")
-        return {"texto": parts[n - 1], "parte": n, "total": len(parts), "roteiro": plan, "referencia": stamp}
+        if op == "ler_emissao":
+            n = args["parte"]
+            if type(n) is not int or not 1 <= n <= len(parts):
+                raise Refused("Parte inválida.")
+            return {"texto": parts[n - 1], "parte": n, "total": len(parts), "roteiro": plan, "referencia": stamp}
+        retest = op in ("ler_reteste", "salvar_reteste")
+        folder = directory(target, "validacoes", not retest)
+        if retest:
+            try:
+                base = previous(folder, args["anterior"], read, plan, stamp, doc.core_properties.subject)
+            except Exception:
+                raise Refused("Relatório anterior ausente, inválido ou incompatível com a emissão.")
+            if op == "ler_reteste":
+                return preview(base, plan, stamp)
+            if (base["anterior"] != args["anterior"] or base["referenciaAnterior"] != args["referenciaAnterior"]
+                    or base["escopo"] and base["escopo"] != args["escopo"]):
+                raise Refused("A base ou os alvos mudaram durante o reteste.")
+        if args["referencia"] != stamp:
+            raise Refused("A emissão mudou durante a validação.")
+        evaluation = args["avaliacao"]
+        if retest:
+            results, summary = compare(base, plan, evaluation)
+            output, counts = build_evolution(doc, plan, evaluation, tables, base, results, summary)
+        else:
+            output, counts = build_validation(doc, plan, evaluation, tables)
+            results = evaluation["resultados"]
+        output = embed(output, stamp, args.get("escopo"), results)
+        date = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        prefix = "evolucao" if retest else "validacao"
+        path = folder / f"{prefix}-{date}-{uuid4().hex[:10]}.docx"
+        with tempfile.TemporaryDirectory(dir=folder) as staging:
+            tmp = Path(staging) / "relatorio.docx"
+            tmp.write_bytes(output)
+            if path.exists() or path.is_symlink():
+                raise Refused("O relatório já existe.")
+            tmp.rename(path)
+        response = {"word": str(path.relative_to(root)), "contagens": counts}
+        if retest:
+            response["evolucao"] = summary
+        return response
     if op != "emitir_parecer":
         raise Refused("Operação inválida.")
     plan = args["roteiro"]
