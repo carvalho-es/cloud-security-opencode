@@ -6,7 +6,7 @@ import { validate } from "./roteiro.mjs"
 import { prepareCLI } from "./cli.mjs"
 import { operations, prepare, run } from "./provedores.mjs"
 
-async function targets() {
+export async function targets() {
   return JSON.parse(await readFile(join(homedir(), ".config/cloud-security-opencode/alvos.json"), "utf8"))
 }
 

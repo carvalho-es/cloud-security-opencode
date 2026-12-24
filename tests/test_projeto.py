@@ -81,7 +81,11 @@ class TestProjeto(unittest.TestCase):
             self.assertEqual(agente["mode"], "primary" if principal else "subagent")
             ferramentas = agente["tools"]
             self.assertTrue(ferramentas["skill"] and ferramentas["read"])
-            self.assertTrue(ferramentas["consulta_cloud"] and ferramentas["consulta_cli"] and ferramentas["validar_roteiro"])
+            for consulta in ("consulta_cloud", "consulta_cli", "validar_roteiro"):
+                self.assertEqual(ferramentas[consulta], nome != "parecer", (nome, consulta))
+            self.assertEqual(ferramentas["ler_anexo"], nome == "parecer")
+            self.assertEqual(ferramentas["emitir_parecer"], nome == "parecer")
+            self.assertEqual(ferramentas["ler_emissao"], nome == "validador")
             self.assertEqual(ferramentas["task"], principal)
             for acao in ["edit", "write", "bash", "webfetch", "websearch"]:
                 self.assertFalse(ferramentas[acao], (nome, acao))

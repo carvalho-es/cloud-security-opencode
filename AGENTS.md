@@ -20,4 +20,4 @@ Diferencie a hora da consulta da hora do evento. Resumos agregados podem omitir 
 
 ## Parecer e implantação
 
-Para iniciativas de nuvem pública use parecer-cloud e o agente parecer. Entregue a recomendação e o roteiro na mesma resposta. Use validacao-cloud e o agente validador na fase de conferência. Não execute o roteiro durante a emissão do parecer, em simulações ou para analisar exemplos. O parecer é técnico e não substitui a autoridade de aprovação.
+Para iniciativas de nuvem pública use parecer-cloud e o agente parecer. Apenas parecer usa ler_anexo para os arquivos autorizados e emitir_parecer para gravar o Word e o JSON em local/pareceres. Entregue a recomendação e os dois caminhos confirmados na mesma resposta. Apenas validador reabre o par com ler_emissao. Use validacao-cloud e o agente validador na fase de conferência. Não execute o roteiro durante a emissão do parecer, em simulações ou para analisar exemplos. O parecer é técnico e não substitui a autoridade de aprovação.

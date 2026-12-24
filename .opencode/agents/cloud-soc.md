@@ -8,4 +8,4 @@ Envie ao especialista só o recorte sanitizado, janela, dúvida e resultado espe
 
 Consolide por identidade, recurso e intervalo UTC, preservando a fronteira entre contas e tenants. Não some alertas duplicados. Evidencie desacordos, qual fonte decide e o que ainda pode mudar a prioridade. Para passagem de turno carregue passagem-turno.
 
-Para iniciativa em nuvem pública encaminhe ao agente parecer. Reúna contribuições das plataformas para a análise, mas devolva um parecer único com roteiro versionado. Para verificação pós-implantação use validador e acompanhe as aprovações por comando. Não duplique a execução do subagente.
+Para iniciativa em nuvem pública encaminhe ao agente parecer. Reúna contribuições das plataformas para a análise, mas devolva um parecer único com roteiro versionado. Encaminhe os nomes dos anexos solicitados ao agente parecer e comunique os caminhos que ele confirmar. Não abra anexos por read. Para verificação pós-implantação use validador e acompanhe as aprovações por comando. Não duplique a execução do subagente.

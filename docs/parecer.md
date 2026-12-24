@@ -4,7 +4,7 @@
 
 Envie ao `/parecer` a descrição sanitizada do caso. Inclua objetivo, etapa, serviço e região de cada nuvem, dados e classificação, fluxo entre componentes, exposição, identidades, integrações externas, continuidade e restrições conhecidas. Cite o nome e a versão da política aplicável se houver. Para preparar testes automáticos, indique aliases locais que representem recursos específicos. Não envie segredos, IDs reais ou o arquivo de alvos.
 
-O [especialista](../.opencode/agents/parecer.md) entrega um [parecer](../modelos/parecer.md) e um roteiro em JSON no chat. A equipe guarda ambos no sistema de gestão autorizado. Ao alterar o desenho ou uma regra, registre nova versão. Não há publicação automática nem escrita no repositório.
+O [especialista](../.opencode/agents/parecer.md) pode analisar PDF, Word e diagramas. Siga o [guia de anexos e emissão](documentos.md) para preparar a pasta local. O agente grava o [parecer](../modelos/parecer.md) em Word e o roteiro em JSON na mesma versão e informa os caminhos no chat. Guarde o par no sistema de gestão autorizado. Ao alterar o desenho ou uma regra, registre nova versão.
 
 | Recomendação proposta | Quando usar |
 | --- | --- |

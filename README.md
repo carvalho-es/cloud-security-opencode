@@ -28,9 +28,21 @@ Escolha o modelo com `/models`, confirme o agente `cloud-soc` e digite `/laborat
 
 ## Parecer de segurança para nuvem pública
 
-Use `/parecer` com a solicitação sanitizada. O agente entrega a recomendação, as permissões e vedações propostas, os riscos, as medidas de tratamento e um roteiro versionado. A emissão não realiza consultas. Para conferir a implantação, use `/validar-projeto` com a versão revisada. O agente avalia as respostas e aponta o que ainda exige comprovação humana.
+Para habilitar a emissão, prepare o ambiente uma vez na raiz do projeto com Python 3.10 ou superior.
+
+```bash
+python3 -m venv local/venv-parecer
+local/venv-parecer/bin/python -m pip install -r requirements-parecer.txt
+mkdir -p local/iniciativas
+```
+
+Coloque cópias sanitizadas dos PDFs, documentos Word e diagramas em `local/iniciativas/`. O conteúdo lido pode chegar ao modelo escolhido. Use um modelo autorizado com visão para interpretar imagens. Confira os [formatos, limites e exemplos de emissão](docs/documentos.md).
+
+Use `/parecer` com a solicitação sanitizada. O agente entrega a recomendação, as permissões e vedações propostas, os riscos, as medidas de tratamento e um roteiro versionado. Os arquivos `parecer.docx` e `roteiro.json` ficam juntos em `local/pareceres/<ID>/v<versão>/`, fora do Git. A emissão não realiza consultas. Para conferir a implantação, use `/validar-projeto` com a versão revisada. O agente avalia as respostas e aponta o que ainda exige comprovação humana.
 
 ```text
+/parecer Analise pedido.pdf, requisitos.docx e rede.drawio. Emita PC-42 versão 1.0 em Word com o roteiro JSON.
+/validar-projeto Revise a emissão local PC-42 versão 1.0 sem executar consultas.
 /parecer Um parceiro precisa ler relatórios internos em S3 durante 30 dias. A equipe propõe um link público e uma chave compartilhada. Avalie a proposta e indique uma alternativa.
 /validar-projeto Simule a revisão de exemplos/parecer.md e exemplos/roteiro.json sem acessar a nuvem.
 ```

@@ -1,0 +1,34 @@
+{
+  "iniciativa": "Compartilhamento de relatórios com um parceiro",
+  "decisao": "Desfavorável",
+  "recomendacao": "O link público e a chave compartilhada impedem o uso de dados reais. A equipe pode testar o fluxo em uma conta dedicada, com dados sintéticos e acesso privado, após comprovar C01 e C02. A produção depende de nova avaliação dos cinco controles.",
+  "escopo": "A equipe de dados solicita acesso externo a relatórios internos em um bucket Amazon S3 durante 30 dias. Este caso fictício avalia o desenho antes da implantação. Nenhum ambiente foi consultado.",
+  "arquitetura": "A equipe publica os arquivos no S3. O parceiro faria o download pela internet. O link anônimo impede confirmar quem lê cada objeto. A alternativa proposta usa identidade federada, acesso limitado a um prefixo e registro das leituras no SIEM.",
+  "fontes": "Caso fictício PC-EXEMPLO, versão 1.0, em exemplos/parecer.md, parágrafos iniciais e quadro de riscos. As referências ao NIST CSF 2.0 e aos domínios CSA CCM orientam as regras propostas.",
+  "lacunas": "A equipe de dados deve confirmar a classificação e o prazo contratual de retenção. A plataforma deve identificar a região e comprovar a segregação da conta. IAM deve validar a identidade do parceiro.",
+  "autoridade": "O responsável pelos dados decide sobre o risco residual após a revisão de segurança. Não há exceção aprovada.",
+  "validade": "Reavaliar antes da produção e sempre que mudar o parceiro, a região, a classificação ou a forma de acesso. Ao fim dos 30 dias, comprovar a revogação antes de considerar uma prorrogação.",
+  "riscos": [
+    {"id": "R01", "cenario": "Um terceiro pode redistribuir o link e expor relatórios internos.", "nivel": "Alto. Qualquer portador teria acesso.", "residual": "Médio até revisar os acessos delegados."},
+    {"id": "R02", "cenario": "A chave comum impede atribuir leituras a uma pessoa e dificulta revogar acessos.", "nivel": "Alto. A chave pode ser copiada.", "residual": "Médio. O parceiro pode reter cópias."},
+    {"id": "R03", "cenario": "Leituras indevidas podem passar despercebidas na trilha de gestão.", "nivel": "Alto. Falta prova de eventos de dados.", "residual": "Baixo após confirmar a entrega ao SIEM."},
+    {"id": "R04", "cenario": "Sobrescritas podem apagar relatórios. Cópias antigas podem exceder o prazo.", "nivel": "Médio. O descarte ainda é incerto.", "residual": "Médio até comprovar o primeiro descarte."}
+  ],
+  "regras": [
+    {"id":"C01", "risco":"R01", "tipo":"Permitido", "criterio":"Restringir o piloto à conta dedicada, com dados sintéticos e acesso privado.", "origem":"Proposta PR.AA-05, IAM", "responsavel":"Plataforma antes do piloto."},
+    {"id":"C02", "risco":"R01", "tipo":"Vedado", "criterio":"Vedar links públicos. Ativar os quatro bloqueios de acesso público e usar política privada.", "origem":"Proposta PR.AA-05, IAM", "responsavel":"Plataforma antes do piloto."},
+    {"id":"C03", "risco":"R02", "tipo":"Vedado", "criterio":"Vedar chave comum. Exigir federação, sessão curta, leitura do prefixo e expiração em 30 dias.", "origem":"Proposta PR.AA-05, IAM", "responsavel":"IAM e dados antes do acesso externo."},
+    {"id":"C04", "risco":"R03", "tipo":"Condicionado", "criterio":"Auditar leituras de objetos, entregar eventos ao SIEM e comprovar a retenção aprovada.", "origem":"Proposta PR.PS-04, LOG", "responsavel":"Detecção antes da produção e após alterar seletores."},
+    {"id":"C05", "risco":"R04", "tipo":"Condicionado", "criterio":"Ativar versões, testar recuperação e aplicar o descarte também às versões antigas.", "origem":"Proposta RC.RP-03, BCR", "responsavel":"Dados e plataforma antes da produção."}
+  ],
+  "testes": [
+    {"id":"T01","verificacao":"Confirmar se a conta do alias auditoria coincide com a conta dedicada prevista.","reteste":"Interromper a sequência. Rever o alias e repetir a conferência."},
+    {"id":"T02","verificacao":"Confirmar que os quatro bloqueios de acesso público estão ativos no bucket.","reteste":"Bloquear o piloto até verificar os quatro indicadores."},
+    {"id":"T03","verificacao":"Conferir se o S3 classifica a política do bucket como privada.","reteste":"Revisar a política com a plataforma e repetir a consulta."},
+    {"id":"T04","verificacao":"Revisar o vínculo de cada identidade, o prefixo, os pontos de acesso, a expiração e a ausência de chaves comuns.","reteste":"Suspender o acesso externo até IAM comprovar as restrições."},
+    {"id":"T05","verificacao":"Verificar se a trilha está ativa e sem erro de entrega registrado.","reteste":"Rever a entrega com a equipe de detecção e repetir o teste."},
+    {"id":"T06","verificacao":"Localizar uma leitura conhecida de objeto no SIEM e medir atraso e retenção contra os limites aprovados.","reteste":"Revisar os seletores e repetir a correlação com o custodiante."},
+    {"id":"T07","verificacao":"Confirmar que o versionamento do bucket está habilitado.","reteste":"Exigir comprovação da configuração e repetir a consulta."},
+    {"id":"T08","verificacao":"Examinar a restauração medida e a expiração das versões antigas conforme o prazo aprovado.","reteste":"Manter a produção bloqueada até comprovar recuperação e descarte."}
+  ]
+}
