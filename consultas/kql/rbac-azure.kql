@@ -1,0 +1,9 @@
+// Mudanças de atribuição com resultado de sucesso. Confirme os estados no workspace.
+AzureActivity
+| where TimeGenerated >= ago(24h) and TimeGenerated < now()
+| where OperationNameValue in~ ("Microsoft.Authorization/roleAssignments/write",
+    "Microsoft.Authorization/roleAssignments/delete")
+| where ActivityStatusValue in~ ("Success", "Succeeded")
+| project TimeGenerated, SubscriptionId, Caller, OperationNameValue, ResourceId, CorrelationId
+| order by TimeGenerated desc
+| take 100

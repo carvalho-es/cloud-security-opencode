@@ -1,0 +1,9 @@
+// Tentativas de mudar a coleta. Sem erro registrado ainda exige validação da entrega.
+AWSCloudTrail
+| where TimeGenerated >= ago(24h) and TimeGenerated < now()
+| where EventSource =~ "cloudtrail.amazonaws.com"
+| where EventName in ("StopLogging", "DeleteTrail", "UpdateTrail", "PutEventSelectors")
+| extend Resultado=iff(isempty(ErrorCode), "Sem erro registrado", "Erro registrado")
+| project TimeGenerated, RecipientAccountId, AWSRegion, EventName, Resultado, ErrorCode, UserIdentityArn, AwsEventId
+| order by TimeGenerated desc
+| take 100

@@ -1,0 +1,20 @@
+// Sem conectores. Resultado esperado para a origem A: 5 identidades, 10 falhas, 1 com ambos.
+let amostra = datatable(IPAddress:string, UserId:string, ResultType:string)
+[
+    "A","u1","50126", "A","u1","50126", "A","u1","0",
+    "A","u2","50126", "A","u2","50126",
+    "A","u3","50126", "A","u3","50126",
+    "A","u4","50126", "A","u4","50126",
+    "A","u5","50126", "A","u5","50126",
+    "B","u1","50126", "B","u2","0", "A","","50126"
+];
+amostra
+| extend TimeGenerated=datetime(2026-01-12T10:05:00Z)
+| where isnotempty(IPAddress) and isnotempty(UserId) and isnotempty(ResultType)
+| summarize Falhas=countif(ResultType != "0"), Sucessos=countif(ResultType == "0")
+    by IPAddress, UserId, Janela=bin(TimeGenerated, 10m)
+| summarize UsuariosComFalhas=countif(Falhas > 0), TotalFalhas=sum(Falhas),
+    UsuariosComAmbos=countif(Falhas > 0 and Sucessos > 0) by IPAddress, Janela
+| where UsuariosComFalhas >= 5 and TotalFalhas >= 10
+| order by TotalFalhas desc
+| take 100

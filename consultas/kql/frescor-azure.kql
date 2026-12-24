@@ -1,0 +1,12 @@
+// Substitua os aliases pelos IDs esperados SOMENTE no workspace.
+let esperadas = datatable(Assinatura:string) ["assinatura-a", "assinatura-b"];
+let recebidas = AzureActivity
+    | where TimeGenerated >= ago(24h) and TimeGenerated < now()
+    | summarize Ultimo=max(TimeGenerated), Eventos=count() by Assinatura=tolower(SubscriptionId);
+esperadas
+| extend Assinatura=tolower(Assinatura)
+| distinct Assinatura
+| join kind=leftouter recebidas on Assinatura
+| project Assinatura, Eventos=coalesce(Eventos, 0), Ultimo,
+    Estado=case(isnull(Ultimo), "Sem amostra", Ultimo < ago(2h), "Verificar atraso", "Recente")
+| order by Assinatura asc

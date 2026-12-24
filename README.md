@@ -1,0 +1,68 @@
+# Cloud Security para OpenCode
+
+Kit em português para investigar alertas, revisar postura e organizar a gestão de riscos em AWS, Azure, Google Cloud e nuvem privada Red Hat OpenShift. O coordenador `cloud-soc` reúne especialistas por plataforma, detecção, resposta a incidentes e governança.
+
+**Comece com um caso fictício.** Um pod passou a usar uma SCC diferente durante uma atualização aprovada. A auditoria parou de chegar ao SIEM e o turno está acabando. O comando `/laboratorio` abre esse caso sem exigir conta de nuvem.
+
+## Primeiro uso
+
+Com [OpenCode](https://opencode.ai/docs/) instalado e um modelo aprovado para o tipo de dado que será tratado, execute na raiz do clone.
+
+```bash
+git clone https://github.com/carvalho-es/cloud-security-opencode.git
+cd cloud-security-opencode
+opencode
+```
+
+Escolha o modelo com `/models`, confirme o agente `cloud-soc` e digite `/laboratorio`. Compare a resposta com os [critérios do exercício](docs/validacao.md). Para outro teste, abra uma sessão nova e use uma das entradas abaixo.
+
+```text
+/postura Leia exemplos/multicloud.md e priorize o que precisa de correção.
+/kql Explique consultas/kql/laboratorio.kql e proponha um teste negativo.
+/hunt Como distinguir falha de coleta de ausência de atividade em uma conta AWS?
+/risco Resuma exemplos/painel.json em 2026-01-12 para o comitê.
+/ocp Como avaliar se uma NetworkPolicy realmente isola o pod?
+@azure Que evidência falta para confirmar o resultado de uma alteração RBAC?
+```
+
+## Qual especialista chamar?
+
+| Agente | Quando usar |
+| --- | --- |
+| [cloud-soc](.opencode/agents/cloud-soc.md) | Coordenar um caso entre plataformas, reconciliar fontes e definir a próxima decisão |
+| [@aws](.opencode/agents/aws.md) | IAM, Organizations, CloudTrail, S3, GuardDuty e Security Hub CSPM |
+| [@azure](.opencode/agents/azure.md) | Entra ID, Azure RBAC, Policy, Defender for Cloud e Sentinel |
+| [@gcp](.opencode/agents/gcp.md) | Hierarquia IAM, Audit Logs, Security Command Center e VPC Service Controls |
+| [@ocp](.opencode/agents/ocp.md) | OpenShift privado, SCC, RBAC, rede, auditoria, Compliance Operator e infraestrutura |
+| [@deteccao](.opencode/agents/deteccao.md) | Hunting, KQL, qualidade do sinal e falsos positivos |
+| [@resposta](.opencode/agents/resposta.md) | Impacto, preservação, contenção proposta e recuperação |
+| [@governanca](.opencode/agents/governanca.md) | Controles, indicadores, risco residual e exceções |
+
+## Rotinas do turno
+
+| Comandos | Entrega esperada |
+| --- | --- |
+| `/triagem` · `/turno` | Linha do tempo, urgência, próximos responsáveis e prazos |
+| `/hunt` · `/kql` · `/telemetria` | Hipótese, consulta, contraexemplo e lacunas de cobertura |
+| `/postura` · `/acessos` · `/ocp` | Critério, configuração efetiva, alcance e reteste |
+| `/iac` · `/vulns` | Mudanças prioritárias, impacto e validação da correção |
+| `/controles` · `/risco` | Evidência por controle, exceções e decisões executivas |
+| `/laboratorio` | Exercício guiado de OpenShift com dados sintéticos |
+
+As [16 skills](.opencode/skills) incluem roteiros de leitura com [AWS CLI](.opencode/skills/aws-cli/SKILL.md), [az](.opencode/skills/azure-cli/SKILL.md), [gcloud](.opencode/skills/gcp-cli/SKILL.md) e [oc](.opencode/skills/oc-cli/SKILL.md). Peça ao especialista o procedimento para um recurso conhecido. O operador revisa e executa apenas as consultas autorizadas em ambiente próprio.
+
+- [Consultas KQL](consultas/kql) com [guia de interpretação](.opencode/skills/kql/SKILL.md) para Entra, Azure RBAC, CloudTrail e frescor de eventos.
+- [NIST CSF 2.0 e CSA CCM v4.1](docs/controles.md) com associações por objetivo, exemplos de prova e referências a CIS, ATT&CK e NIST SP 800-61 Rev. 3.
+- [Modelos de registro](modelos) para incidente, hunting, achado, teste de controle, exceção e turno.
+- [Painel local](docs/painel.md) em Python, sem dependências externas, para cobertura, atendimento, prazos e exceções.
+- [Fontes técnicas](docs/fontes.md) e [testes para comparar modelos](docs/validacao.md).
+
+## Modelos, privacidade e limites
+
+A configuração não fixa provedor, modelo, temperatura ou chaves. Use um modelo que suporte chamadas de ferramentas para carregar skills e delegar. O formato de configuração é o do [OpenCode 1.x](https://opencode.ai/v1/docs/agents/), testado com a CLI 1.19.6. Para outras versões, consulte o [guia de migração](https://opencode.ai/docs/migrate-v1/) e revalide as permissões antes de usar. Para comparar modelos use sessões novas com as mesmas entradas sintéticas.
+
+O [perfil do projeto](opencode.json) desativa o compartilhamento de sessões e snapshots, restringe leituras a materiais do kit e bloqueia por padrão shell, escrita, web e ferramentas não listadas. Apenas o coordenador do kit delega aos sete especialistas. Revise as [instruções comuns](AGENTS.md) e a configuração efetiva do seu ambiente. Políticas administrativas, plugins, agentes externos e configurações locais podem alterar o comportamento.
+
+**Use somente dados sanitizados.** O conteúdo da sessão pode ser enviado ao provedor do modelo e persistir no computador. As permissões de ferramentas e o `.gitignore` não impedem esse fluxo. Não anexe logs brutos, IDs reais, credenciais, arquivos de estado ou dados pessoais. Mantenha evidências e registros operacionais em sistemas autorizados fora do clone público.
+
+As consultas são pontos de partida. Confirme schemas, escopo, custos e janelas antes de qualquer uso real. O analista é responsável pela validação de conclusões, escalonamento e aprovação de mudanças.

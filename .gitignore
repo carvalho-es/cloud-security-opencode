@@ -1,0 +1,26 @@
+# Nunca versionar evidências de operações
+/local/
+/evidencias/
+/relatorios/
+.env*
+*.pem
+*.key
+*.pfx
+*.kubeconfig
+kubeconfig*
+*.tfstate*
+*.log
+*.csv
+*.jsonl
+*.sqlite*
+*.zip
+*.pcap*
+.aws/
+.azure/
+.config/
+.venv/
+__pycache__/
+node_modules/
+.opencode/package.json
+.opencode/*lock*
+.opencode/.gitignore

@@ -1,0 +1,49 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "default_agent": "cloud-soc",
+  "share": "disabled",
+  "snapshot": false,
+  "permission": {
+    "*": "deny",
+    "read": {
+      "*": "deny",
+      "docs/*": "allow",
+      "exemplos/*": "allow",
+      "consultas/*": "allow",
+      "modelos/*": "allow",
+      ".opencode/skills/*": "allow",
+      "AGENTS.md": "allow",
+      "README.md": "allow"
+    },
+    "skill": {
+      "*": "deny",
+      "aws-cli": "allow",
+      "azure-cli": "allow",
+      "cobertura-logs": "allow",
+      "controles-cloud": "allow",
+      "gcp-cli": "allow",
+      "gestao-riscos": "allow",
+      "hunting-cloud": "allow",
+      "kql": "allow",
+      "oc-cli": "allow",
+      "passagem-turno": "allow",
+      "postura-cloud": "allow",
+      "resposta-incidentes": "allow",
+      "revisao-iac": "allow",
+      "revisao-iam": "allow",
+      "seguranca-ocp": "allow",
+      "vulnerabilidades": "allow"
+    },
+    "question": "allow",
+    "task": {
+      "*": "deny",
+      "aws": "allow",
+      "azure": "allow",
+      "gcp": "allow",
+      "ocp": "allow",
+      "deteccao": "allow",
+      "governanca": "allow",
+      "resposta": "allow"
+    }
+  }
+}

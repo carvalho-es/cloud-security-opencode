@@ -1,0 +1,78 @@
+import json
+import os
+import re
+import subprocess
+import unittest
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parents[1]
+PASTA = RAIZ / ".opencode"
+CONFIG = json.loads((RAIZ / "opencode.json").read_text())
+AGENTES = {p.stem: p for p in (PASTA / "agents").glob("*.md")}
+COMANDOS = {p.stem: p for p in (PASTA / "commands").glob("*.md")}
+SKILLS = {p.parent.name: p for p in (PASTA / "skills").glob("*/SKILL.md")}
+
+
+class TestProjeto(unittest.TestCase):
+    def test_permissoes(self):
+        self.assertEqual(CONFIG["default_agent"], "cloud-soc")
+        self.assertEqual(CONFIG["share"], "disabled")
+        self.assertNotIn("model", CONFIG)
+        self.assertTrue({"ocp", "aws", "gcp", "azure"} <= AGENTES.keys())
+        regras = CONFIG["permission"]
+        self.assertEqual(next(iter(regras)), "*")
+        self.assertEqual(regras["*"], "deny")
+        self.assertEqual(set(regras), {"*", "read", "question", "skill", "task"})
+        self.assertEqual(regras["read"]["*"], "deny")
+        self.assertEqual(regras["skill"], {"*": "deny", **dict.fromkeys(SKILLS, "allow")})
+        subs = AGENTES.keys() - {"cloud-soc"}
+        self.assertEqual(regras["task"], {"*": "deny", **dict.fromkeys(subs, "allow")})
+
+    def test_definicoes(self):
+        for path in [*AGENTES.values(), *COMANDOS.values(), *SKILLS.values()]:
+            with self.subTest(path=path):
+                inicio, meta, corpo = path.read_text().split("---\n", 2)
+                self.assertFalse(inicio)
+                self.assertRegex(meta, r"(?m)^description: \S")
+                self.assertNotRegex(meta, r"(?m)^model:")
+                self.assertTrue(corpo.strip())
+                if path.name == "SKILL.md":
+                    self.assertIn(f"name: {path.parent.name}\n", meta)
+                elif path.parent.name == "commands":
+                    self.assertIn("agent: cloud-soc", meta)
+                    self.assertNotIn("!" + chr(96), corpo)
+                    skill = re.search(r"skill ([a-z0-9-]+)", corpo)
+                    self.assertIsNotNone(skill)
+                    self.assertIn(skill[1], SKILLS)
+
+    def test_links_locais(self):
+        for origem in [RAIZ / "README.md", *(RAIZ / "docs").glob("*.md")]:
+            for link in re.findall(r"\]\(([^)]+)\)", origem.read_text()):
+                if not link.startswith(("https://", "#")):
+                    self.assertTrue((origem.parent / link.split("#")[0]).exists(), link)
+
+    def test_laboratorio_usa_mesma_agregacao(self):
+        pasta = RAIZ / "consultas/kql"
+        def logica(nome):
+            return (pasta / nome).read_text().split("| where isnotempty", 1)[1]
+        self.assertEqual(logica("entradas-entra.kql"), logica("laboratorio.kql"))
+
+    @unittest.skipUnless(os.getenv("TESTAR_OPENCODE") == "1", "teste opcional do OpenCode 1.x")
+    def test_opencode(self):
+        def debug(*args):
+            saida = subprocess.check_output(["opencode", "debug", *args], cwd=RAIZ, timeout=45)
+            return json.loads(saida)
+
+        config = debug("config")
+        self.assertEqual(config["default_agent"], "cloud-soc")
+        self.assertTrue(COMANDOS.keys() <= config["command"].keys())
+        self.assertTrue(SKILLS.keys() <= {s["name"] for s in debug("skill")})
+        for nome in AGENTES:
+            agente = debug("agent", nome)
+            principal = nome == "cloud-soc"
+            self.assertEqual(agente["mode"], "primary" if principal else "subagent")
+            ferramentas = agente["tools"]
+            self.assertTrue(ferramentas["skill"] and ferramentas["read"])
+            self.assertEqual(ferramentas["task"], principal)
+            for acao in ["edit", "write", "bash", "webfetch", "websearch"]:
+                self.assertFalse(ferramentas[acao], (nome, acao))

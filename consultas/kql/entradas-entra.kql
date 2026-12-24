@@ -1,0 +1,13 @@
+// Uma origem com falhas em várias identidades. Ajuste os limiares ao histórico.
+let inicio = ago(1h);
+let fim = now();
+SigninLogs
+| where TimeGenerated >= inicio and TimeGenerated < fim
+| where isnotempty(IPAddress) and isnotempty(UserId) and isnotempty(ResultType)
+| summarize Falhas=countif(ResultType != "0"), Sucessos=countif(ResultType == "0")
+    by IPAddress, UserId, Janela=bin(TimeGenerated, 10m)
+| summarize UsuariosComFalhas=countif(Falhas > 0), TotalFalhas=sum(Falhas),
+    UsuariosComAmbos=countif(Falhas > 0 and Sucessos > 0) by IPAddress, Janela
+| where UsuariosComFalhas >= 5 and TotalFalhas >= 10
+| order by TotalFalhas desc
+| take 100
