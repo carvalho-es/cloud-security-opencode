@@ -51,7 +51,9 @@ def compile_script(script, targets):
         target, expected = targets[item["alvo"]], item["esperado"]
         check(cli or isinstance(item["operacao"], str))
         plan = prepare_cli(item["argumentos"], target) if cli else prepare(item["operacao"], target)
-        check(not plan.get("text") and isinstance(expected, dict) and 0 < len(expected) <= 12)
+        # Texto livre de consulta_cli não traz campos comparáveis. Os atalhos só aceitam os campos de FIXED.
+        check(not (cli and plan.get("text")))
+        check(isinstance(expected, dict) and 0 < len(expected) <= 12)
         for field, value in expected.items():
             if field in ("contaConfere", "assinaturaConfere"):
                 check(value is True)

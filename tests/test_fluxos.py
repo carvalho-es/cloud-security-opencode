@@ -98,6 +98,26 @@ class Roteiro(unittest.TestCase):
             plan, plan["summarize"](responses.get(item["id"], {"public_access_prevention": "inherited"}))))
         self.assertEqual(states(result), ["ATENDIDO", "DESVIO"])
 
+    def test_atalho_de_pod_no_roteiro(self):
+        def script(**item):
+            return {"parecer": "PC", "versao": "1.0", "itens": [{
+                "id": "T01", "risco": "R01", "controle": "C01", "alvo": "cluster-lab", **item}]}
+        cloud = {"metodo": "consulta_cloud", "esperado": {"hostNetwork": False}}
+        for operation in ("onprem-pod", "ocp-pod"):
+            for output, state in (("restricted-v2|false", "ATENDIDO"), ("privileged|true", "DESVIO"),
+                                  ("restricted-v2|", "INCONCLUSIVO")):
+                with self.subTest(operation=operation, output=output):
+                    result = validate(script(**cloud, operacao=operation), TARGETS,
+                                      lambda method, item, plan: answer(plan, plan["summarize"](output)))
+                    self.assertEqual(states(result), [state])
+        for invalid in ({**cloud, "operacao": "onprem-pod", "esperado": {"scc": "restricted-v2"}},
+                        {**cloud, "operacao": "onprem-rota", "esperado": {"tls": "edge"}},
+                        {**cloud, "operacao": "onprem-rede", "esperado": {"politicas": 1}},
+                        {"metodo": "consulta_cli", "argumentos": ["oc", "describe", "pod", ":pod"],
+                         "esperado": {"spec.hostNetwork": False}}):
+            with self.subTest(invalid), self.assertRaises(ValueError):
+                compile_script(script(**invalid), TARGETS)
+
     def test_confirmador_ausente_nao_inicia_nem_gera_relatorio(self):
         def absent():
             raise Recusa("confirmador")
