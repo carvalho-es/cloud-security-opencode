@@ -53,6 +53,13 @@ class TestProjeto(unittest.TestCase):
                     self.assertIsNotNone(skill)
                     self.assertIn(skill[1], SKILLS)
 
+    def test_catalogo_readme(self):
+        guia = (RAIZ / "README.md").read_text()
+        for nome in COMANDOS:
+            self.assertIn("`/" + nome + "`", guia)
+        for arquivo in [*AGENTES.values(), *SKILLS.values()]:
+            self.assertIn("(" + arquivo.relative_to(RAIZ).as_posix() + ")", guia)
+
     def test_links_locais(self):
         for origem in [RAIZ / "README.md", *(RAIZ / "docs").glob("*.md")]:
             for link in re.findall(r"\]\(([^)]+)\)", origem.read_text()):
@@ -86,6 +93,7 @@ class TestProjeto(unittest.TestCase):
             self.assertEqual(ferramentas["ler_anexo"], nome == "parecer")
             self.assertEqual(ferramentas["emitir_parecer"], nome == "parecer")
             self.assertEqual(ferramentas["ler_emissao"], nome == "validador")
+            self.assertEqual(ferramentas["validar_emissao"], nome == "validador")
             self.assertEqual(ferramentas["task"], principal)
             for acao in ["edit", "write", "bash", "webfetch", "websearch"]:
                 self.assertFalse(ferramentas[acao], (nome, acao))

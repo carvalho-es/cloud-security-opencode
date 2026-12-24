@@ -1,5 +1,8 @@
 """Processo local de uma única operação. Recebe JSON por stdin."""
 from io import BytesIO
+from datetime import datetime, timezone
+import hashlib
+from uuid import uuid4
 import json
 import os
 from pathlib import Path
@@ -12,6 +15,7 @@ import tempfile
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from emissao import build, reference
 from leitura import archive, extract, word
+from validacao import build_validation, context
 from docx import Document
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -61,20 +65,37 @@ def dispatch(req, root=ROOT):
             raise Refused("Informe somente o nome do arquivo em local/iniciativas, sem caminho.")
         data = read(directory(local, "iniciativas") / name)
         return extract(name, data, args["parte"], args["modo"])
-    if op == "ler_emissao":
+    if op in ("ler_emissao", "salvar_validacao"):
         case, version = destination(local, args)
         target = directory(case, version)
         plan = json.loads(read(target / "roteiro.json"))
         data = read(target / "parecer.docx")
         with archive(data) as z:
             parts, _ = word(z)
+        doc = Document(BytesIO(data))
         if (plan["parecer"] != args["parecer"] or plan["versao"] != args["versao"]
-                or Document(BytesIO(data)).core_properties.identifier != reference(plan)):
+                or doc.core_properties.identifier != reference(plan)):
             raise Refused("Word e roteiro não correspondem à versão solicitada. Revise o par.")
+        tables = context(doc, plan)
+        stamp = hashlib.sha256(data + reference(plan).encode("ascii")).hexdigest()
+        if op == "salvar_validacao":
+            if args["referencia"] != stamp:
+                raise Refused("A emissão mudou durante a validação.")
+            output, counts = build_validation(doc, plan, args["avaliacao"], tables)
+            folder = directory(target, "validacoes", True)
+            date = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+            path = folder / f"validacao-{date}-{uuid4().hex[:10]}.docx"
+            with tempfile.TemporaryDirectory(dir=folder) as staging:
+                tmp = Path(staging) / "relatorio.docx"
+                tmp.write_bytes(output)
+                if path.exists() or path.is_symlink():
+                    raise Refused("O relatório já existe.")
+                tmp.rename(path)
+            return {"word": str(path.relative_to(root)), "contagens": counts}
         n = args["parte"]
         if type(n) is not int or not 1 <= n <= len(parts):
             raise Refused("Parte inválida.")
-        return {"texto": parts[n - 1], "parte": n, "total": len(parts), "roteiro": plan}
+        return {"texto": parts[n - 1], "parte": n, "total": len(parts), "roteiro": plan, "referencia": stamp}
     if op != "emitir_parecer":
         raise Refused("Operação inválida.")
     plan = args["roteiro"]

@@ -140,3 +140,57 @@ class Documents(unittest.TestCase):
             extract("d.docx", package({"word/vbaProject.bin": b""}), 1, "texto")
         with self.assertRaises(zipfile.BadZipFile):
             extract("d.docx", b"x", 1, "texto")
+
+    def test_validation_report(self):
+        self.call("emitir_parecer", **self.emit)
+        pair = self.call("ler_emissao", **self.open)
+        data = {"parecer": "PC-EXEMPLO", "versao": "1.0"}
+        dt = "2026-01-01T00:00:00Z"
+        results = []
+        for item in pair["roteiro"]["itens"]:
+            record = {k: item[k] for k in ("id", "risco", "controle", "alvo") if k in item}
+            if item["metodo"] == "manual":
+                record["estado"] = "PENDENTE_MANUAL"
+            else:
+                record.update(estado="ATENDIDO", fimUTC=dt, evidencia={
+                    k: {"esperado": v, "observado": v} for k, v in item["esperado"].items()})
+            results.append(record)
+        results[4]["estado"] = "DESVIO"
+        results[4]["evidencia"]["ativa"]["observado"] = False
+        evaluation = dict(data, resultados=results, inicioUTC=dt, fimUTC=dt, interrompido=False)
+        def save(stamp):
+            return self.call("salvar_validacao", **data, referencia=stamp, avaliacao=evaluation)
+        with self.assertRaises(Refused):
+            save("0" * 64)
+        first = save(pair["referencia"])
+        self.assertEqual(first["contagens"]["ATENDIDO"], 4)
+        self.assertEqual(first["contagens"]["PENDENTE_MANUAL"], 3)
+        doc = Document(self.root / first["word"])
+        self.assertIn("sim → não", doc.tables[1].cell(5, 1).text)
+        self.assertIn("Reativar o registro", doc.tables[2].cell(1, 1).text)
+        self.assertIn("Detecção", doc.tables[2].cell(1, 2).text)
+        evaluation["interrompido"] = True
+        for i, record in enumerate(results):
+            if record["estado"] != "PENDENTE_MANUAL":
+                record.pop("fimUTC")
+                record.pop("evidencia")
+                record["estado"] = "NAO_EXECUTADO" if i else "INCONCLUSIVO"
+        results[0]["motivo"] = "Sem aprovação individual"
+        second = save(pair["referencia"])
+        self.assertNotEqual(first["word"], second["word"])
+        self.assertTrue((self.root / first["word"]).is_file())
+        self.assertEqual(second["contagens"]["NAO_EXECUTADO"], 4)
+        doc = Document(self.root / second["word"])
+        self.assertIn("Sem aprovação individual", doc.tables[1].cell(1, 2).text)
+        self.assertIn("sem evidência", doc.tables[1].cell(2, 1).text)
+
+    def test_report_folder_is_not_a_link(self):
+        self.call("emitir_parecer", **self.emit)
+        pair = self.call("ler_emissao", **self.open)
+        version = self.root / "local/pareceres/PC-EXEMPLO/v1.0"
+        (version / "validacoes").symlink_to(self.inbox)
+        from unittest.mock import patch
+        with patch("main.build_validation", return_value=(b"data", {})), self.assertRaises(Refused):
+            self.call("salvar_validacao", parecer="PC-EXEMPLO", versao="1.0",
+                      referencia=pair["referencia"], avaliacao={})
+        self.assertFalse(list(self.inbox.iterdir()))

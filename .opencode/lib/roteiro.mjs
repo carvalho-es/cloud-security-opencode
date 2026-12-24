@@ -84,6 +84,7 @@ export async function validate(script, targets, perform) {
     for (const [field, expected] of tests) {
       const value = Object.hasOwn(result.resumo, field) ? result.resumo[field] : null
       const known = value !== null && typeof value === typeof expected
+        && (method !== "consulta_cli" || properties[field].includes(value))
       evidence[field] = { esperado: expected, observado: known ? value : null }
       if (!known) missing = true
       else if (value !== expected) different = true

@@ -55,3 +55,20 @@ A leitura aceita arquivo regular de até 25 MiB, sem links e sem subpastas. Use 
 O `@validador` chama `ler_emissao` com `parecer`, `versao` e `parte`, confere todas as partes do Word e recupera o roteiro. A ferramenta compara uma referência do JSON armazenada no documento para detectar trocas acidentais. Essa conferência não autentica a autoria nem detecta edições no texto do Word. Guarde os dois arquivos no sistema de gestão autorizado.
 
 Só depois da revisão, solicite explicitamente a [validação da implantação](parecer.md). Cada chamada de CLI continua exigindo **Allow once**. Uma simulação não consulta os ambientes. A decisão formal e o encerramento de testes manuais cabem aos responsáveis designados.
+
+## Relatório de validação
+
+Após revisar o escopo, a versão, a implantação e os aliases privados, peça ao agente que execute o roteiro. Substitua o exemplo pela sua emissão já revisada.
+
+```text
+@validador Execute o roteiro da emissão local PC-42 versão 1.0 no alias auditoria. Gere o relatório Word.
+```
+
+A ferramenta `ler_emissao` devolve uma `referencia` do conteúdo do Word e do roteiro. O agente passa essa referência, o ID e a versão a `validar_emissao`. As ferramentas comparam o par antes das consultas e novamente ao gravar o relatório. O executor lê o JSON local, valida todas as etapas e pede **Allow once** separadamente para cada consulta. As evidências chegam ao gerador direto do executor. A ferramenta não aceita do modelo um roteiro substituto ou resultados prontos.
+
+O arquivo `local/pareceres/<ID>/v<versão>/validacoes/validacao-<UTC>-<identificador>.docx` preserva os relatórios anteriores. O documento inclui a janela de avaliação, a contagem dos [estados](parecer.md), os testes, riscos, controles, aliases e a comparação dos campos permitidos. A seta vai do valor exigido ao observado. A hora indica o fim da coleta. O relatório usa as condições, os donos e os critérios de reteste do parecer. Não inclui saídas brutas das CLIs ou os valores privados resolvidos pelo plugin.
+
+- Na recusa, falha de consulta ou divergência de identidade, a sequência para. O Word registra a cobertura parcial e distingue os testes seguintes das revisões manuais.
+- Sem testes automáticos, o relatório contém as evidências a obter com os responsáveis. Nenhuma CLI é acionada.
+- Em erro de gravação ou alteração do par após a coleta, confira os resultados retornados no chat. Não repita consultas sem novo pedido. O encerramento forçado da sessão pode impedir a gravação.
+- O relatório é uma proposta técnica. Encaminhe os desvios aos responsáveis, registre as evidências manuais e solicite nova validação após mudanças aprovadas.

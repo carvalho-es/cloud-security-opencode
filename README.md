@@ -1,12 +1,21 @@
 # Cloud Security para OpenCode
 
-Kit em português para investigar alertas, revisar postura e organizar a gestão de riscos em AWS, Azure, Google Cloud, Oracle Cloud Infrastructure e Red Hat OpenShift on-premises na nuvem privada AWS. O coordenador `cloud-soc` reúne especialistas por plataforma, detecção, resposta a incidentes e governança.
+Projeto em português para equipes que investigam alertas, avaliam riscos e validam implantações em AWS, Azure, Google Cloud, Oracle Cloud Infrastructure e Red Hat OpenShift on-premises na nuvem privada AWS.
 
-**Comece com um caso fictício.** Um pod passou a usar uma SCC diferente durante uma atualização aprovada. A auditoria parou de chegar ao SIEM e o turno está acabando. O comando `/laboratorio` abre esse caso sem exigir conta de nuvem.
+**Escolha por onde começar.** O laboratório funciona com dados fictícios. Para usar as outras rotinas, prepare somente os componentes de que precisa.
+
+| Quero… | Por onde começar | O que vou receber |
+| --- | --- | --- |
+| Conhecer o projeto sem acessar contas | [Primeiro uso](#primeiro-uso) | Um caso guiado de OpenShift |
+| Investigar um alerta ou revisar uma configuração | [Comandos do dia a dia](#comandos-do-dia-a-dia) | Análise com evidências, lacunas e próximas ações |
+| Conferir um recurso real | [Consultas com autorização](#consultas-com-autorização) | Um resumo de leitura após sua confirmação |
+| Avaliar uma iniciativa | [Parecer e validação](#parecer-e-validação) | Parecer Word, roteiro JSON e, após a execução, relatório Word |
+| Consolidar indicadores | [Painel de gestão](#painel-de-gestão) | Cobertura, atendimento, prazos e exceções |
 
 ## Primeiro uso
 
-Com [OpenCode](https://opencode.ai/docs/) instalado e um modelo aprovado para o tipo de dado que será tratado, execute na raiz do clone.
+1. Instale o [OpenCode](https://opencode.ai/docs/) e o Git. Use um modelo autorizado para os dados do caso, com suporte a chamadas de ferramentas. O projeto não fixa o provedor nem o modelo.
+2. No **terminal**, clone o projeto, confira o [perfil de permissões](opencode.json) e os [plugins locais](.opencode/plugins). Inicie o OpenCode na raiz do clone.
 
 ```bash
 git clone https://github.com/carvalho-es/cloud-security-opencode.git
@@ -14,21 +23,25 @@ cd cloud-security-opencode
 opencode
 ```
 
-Escolha o modelo com `/models`, confirme o agente `cloud-soc` e digite `/laboratorio`. Compare a resposta com os [critérios do exercício](docs/validacao.md). Para outro teste, abra uma sessão nova e use uma das entradas abaixo.
+3. No **chat do OpenCode**, selecione o modelo com `/models`, confira se o agente principal é `cloud-soc` e envie `/laboratorio`.
+4. O exercício usa um [pod fictício](exemplos/onprem.md) cuja política de segurança mudou durante uma atualização. Confira se o agente distingue a mudança aprovada da lacuna de auditoria e identifica quem precisa agir. Compare com os [critérios do exercício](docs/validacao.md).
 
-```text
-/postura Leia exemplos/multicloud.md e priorize o que precisa de correção.
-/kql Explique consultas/kql/laboratorio.kql e proponha um teste negativo.
-/hunt Como distinguir falha de coleta de ausência de atividade em uma conta AWS?
-/risco Resuma exemplos/painel.json em 2026-01-12 para o comitê.
-/oci Como verificar se o Cloud Guard cobre o compartment do projeto?
-/onprem Como avaliar se uma NetworkPolicy realmente isola o pod?
-@azure Que evidência falta para confirmar o resultado de uma alteração RBAC?
-```
+O projeto foi testado no Linux com OpenCode 1.19.6. Em outra versão, confira o [guia de migração](https://opencode.ai/docs/migrate-v1/) e teste as permissões com dados fictícios. Para comparar modelos, abra sessões novas e repita o mesmo exercício.
 
-## Parecer de segurança para nuvem pública
+### Como pedir ajuda
 
-Para habilitar a emissão, prepare o ambiente uma vez na raiz do projeto com Python 3.10 ou superior.
+- Um **agente** é o especialista que responde. Escreva `@aws`, por exemplo, para direcionar a pergunta. Sem menção, `cloud-soc` decide quem deve participar.
+- Um **comando** inicia uma rotina. Escreva `/triagem` seguido da descrição sanitizada de um alerta.
+- Uma **skill** contém o procedimento que orienta o agente. Ele a carrega conforme a tarefa. Você também pode pedir que siga uma skill pelo nome.
+- Uma **ferramenta** realiza uma ação específica, como ler um anexo ou consultar a nuvem. Cada invocação de CLI exige **Allow once** no OpenCode.
+
+## Parecer e validação
+
+O `@parecer` avalia o desenho antes da implantação. O `@validador` confere a implantação contra a versão revisada. A decisão de liberar uma iniciativa cabe ao responsável pelo risco.
+
+### 1. Preparar a leitura e a geração de Word
+
+Na raiz do clone, execute uma vez no terminal com Python 3.10 ou superior. O plugin encontra esse ambiente automaticamente.
 
 ```bash
 python3 -m venv local/venv-parecer
@@ -36,65 +49,180 @@ local/venv-parecer/bin/python -m pip install -r requirements-parecer.txt
 mkdir -p local/iniciativas
 ```
 
-Coloque cópias sanitizadas dos PDFs, documentos Word e diagramas em `local/iniciativas/`. O conteúdo lido pode chegar ao modelo escolhido. Use um modelo autorizado com visão para interpretar imagens. Confira os [formatos, limites e exemplos de emissão](docs/documentos.md).
+Coloque em `local/iniciativas/` apenas cópias sanitizadas dos arquivos do caso. O agente aceita PDF, Word DOCX, PNG, JPEG, WebP, draw.io, Visio VSDX, SVG, Mermaid e PlantUML. O formato DOC antigo exige `antiword`. O reconhecimento de texto em imagens usa Tesseract opcional. Para interpretar setas, ícones e fronteiras, escolha um modelo com visão. Veja os [limites de cada formato](docs/documentos.md).
 
-Use `/parecer` com a solicitação sanitizada. O agente entrega a recomendação, as permissões e vedações propostas, os riscos, as medidas de tratamento e um roteiro versionado. Os arquivos `parecer.docx` e `roteiro.json` ficam juntos em `local/pareceres/<ID>/v<versão>/`, fora do Git. A emissão não realiza consultas. Para conferir a implantação, use `/validar-projeto` com a versão revisada. O agente avalia as respostas e aponta o que ainda exige comprovação humana.
+### 2. Solicitar o parecer
+
+No chat, indique os nomes dos arquivos, a fase da iniciativa e os aliases locais revisados. Um alias é um nome curto que representa um alvo configurado no computador. Configure os [alvos](#consultas-com-autorização) antes da emissão se desejar testes automáticos. Sem um alvo adequado, o especialista registra a verificação manual e a prova necessária.
 
 ```text
-/parecer Analise pedido.pdf, requisitos.docx e rede.drawio. Emita PC-42 versão 1.0 em Word com o roteiro JSON.
-/validar-projeto Revise a emissão local PC-42 versão 1.0 sem executar consultas.
-/parecer Um parceiro precisa ler relatórios internos em S3 durante 30 dias. A equipe propõe um link público e uma chave compartilhada. Avalie a proposta e indique uma alternativa.
-/validar-projeto Simule a revisão de exemplos/parecer.md e exemplos/roteiro.json sem acessar a nuvem.
+/parecer Analise pedido.pdf, requisitos.docx e rede.drawio. Avalie o piloto e a produção. Emita PC-42 versão 1.0. Use o alias auditoria nos testes aplicáveis.
 ```
 
-Consulte o [guia do parecer e da validação](docs/parecer.md), o [parecer fictício](exemplos/parecer.md) e o [roteiro JSON](exemplos/roteiro.json).
+Também é possível descrever a iniciativa no chat. O especialista compara as fontes, aponta conflitos e propõe o que permitir, condicionar ou vedar. A emissão não executa consultas.
 
-## Qual especialista chamar?
-
-| Agente | Quando usar |
+| Arquivo em `local/pareceres/PC-42/v1.0/` | Como usar |
 | --- | --- |
-| [cloud-soc](.opencode/agents/cloud-soc.md) | Coordenar um caso entre plataformas, reconciliar fontes e definir a próxima decisão |
-| [@aws](.opencode/agents/aws.md) | IAM, Organizations, CloudTrail, S3, GuardDuty e Security Hub CSPM |
-| [@azure](.opencode/agents/azure.md) | Entra ID, Azure RBAC, Policy, Defender for Cloud e Sentinel |
-| [@gcp](.opencode/agents/gcp.md) | Hierarquia IAM, Audit Logs, Security Command Center e VPC Service Controls |
-| [@oci](.opencode/agents/oci.md) | Oracle Cloud Infrastructure, IAM, compartments, Cloud Guard, VCN, Audit, Object Storage e OKE |
-| [@onprem](.opencode/agents/onprem.md) | OpenShift on-premises em nuvem privada AWS, SCC, RBAC, rede, auditoria, Compliance Operator e infraestrutura |
-| [@deteccao](.opencode/agents/deteccao.md) | Hunting, KQL, qualidade do sinal e falsos positivos |
-| [@resposta](.opencode/agents/resposta.md) | Impacto, preservação, contenção proposta e recuperação |
-| [@governanca](.opencode/agents/governanca.md) | Controles, indicadores, risco residual e exceções |
-| [@parecer](.opencode/agents/parecer.md) | Analisar iniciativas e propor condições de segurança com testes rastreáveis |
-| [@validador](.opencode/agents/validador.md) | Comparar a implantação com o roteiro e documentar desvios e pendências |
+| `parecer.docx` | Leia a recomendação, os riscos, as regras, os responsáveis e os critérios de aceite. Confira a origem de cada exigência |
+| `roteiro.json` | Revise os testes vinculados aos riscos e controles. Confira aliases, operações e valores esperados antes de autorizar a execução |
+| `validacoes/validacao-<UTC>-<identificador>.docx` | Após cada execução, consulte o relatório daquela rodada. Os arquivos anteriores são preservados |
 
-## Rotinas do turno
+Uma alteração do desenho exige uma nova versão. Mantenha o par original junto. Para entender a relação entre os arquivos, leia o [parecer fictício](exemplos/parecer.md), os [dados para o Word](exemplos/emissao.json) e o [roteiro de oito testes](exemplos/roteiro.json).
 
-| Comandos | Entrega esperada |
+### 3. Revisar sem consultar
+
+```text
+/validar-projeto Revise a emissão local PC-42 versão 1.0. Liste a ordem das consultas e as provas manuais. Não execute.
+```
+
+Compare os testes com a revisão implantada, o ambiente, a janela de mudança e o escopo de cada alias. Para praticar sem gerar documentos, use `/validar-projeto Simule exemplos/parecer.md e exemplos/roteiro.json sem acessar a nuvem.`
+
+### 4. Executar o roteiro e receber o relatório
+
+Depois de revisar o par e configurar os alvos, substitua o ID, a versão e o alias pelos do seu caso. Envie **um único pedido** ao especialista ou use `/validar-projeto` com a mesma instrução.
+
+```text
+@validador Execute o roteiro revisado da emissão local PC-42 versão 1.0 no escopo do alias auditoria. Gere o relatório Word.
+```
+
+O agente relê o JSON local e confere se o par corresponde à revisão. Antes de **cada consulta**, confira o teste, o alias e a operação. Autorize uma vez ou recuse. Uma recusa, erro de execução ou divergência de identidade interrompe a sequência. O agente registra os resultados parciais e informa o caminho do Word quando consegue gravá-lo.
+
+O [relatório de validação](docs/documentos.md#relatório-de-validação) mostra a cobertura, os valores exigidos e observados, os horários UTC, as recomendações de correção e os critérios de reteste. Use os IDs para voltar ao risco e à regra do parecer.
+
+| Estado no roteiro | Como interpretar e agir |
 | --- | --- |
-| `/parecer` · `/validar-projeto` | Parecer, roteiro de testes e relatório de aderência |
-| `/triagem` · `/turno` | Linha do tempo, urgência, próximos responsáveis e prazos |
-| `/hunt` · `/kql` · `/telemetria` | Hipótese, consulta, contraexemplo e lacunas de cobertura |
-| `/postura` · `/acessos` · `/oci` · `/onprem` | Critério, configuração efetiva, alcance e reteste |
-| `/iac` · `/vulns` | Mudanças prioritárias, impacto e validação da correção |
-| `/controles` · `/risco` | Evidência por controle, exceções e decisões executivas |
-| `/laboratorio` | Exercício guiado de OpenShift com dados sintéticos |
+| `ATENDIDO` | Conforme nos campos testados. Confira separadamente se o controle funciona de ponta a ponta |
+| `DESVIO` | Um valor observado diverge do exigido. Encaminhe a correção ao responsável e planeje o reteste |
+| `INCONCLUSIVO` | Faltou autorização, resposta válida ou evidência suficiente. Verifique a causa antes de solicitar nova coleta |
+| `PENDENTE_MANUAL` | A prova depende de revisão humana. Registre a referência da evidência no sistema autorizado |
+| `NAO_EXECUTADO` | Uma interrupção anterior impediu a consulta. Revise a causa antes de pedir outra execução |
 
-As [19 skills](.opencode/skills) incluem roteiros de leitura com [AWS CLI](.opencode/skills/aws-cli/SKILL.md), [az](.opencode/skills/azure-cli/SKILL.md), [gcloud](.opencode/skills/gcp-cli/SKILL.md), [oci](.opencode/skills/oci-cli/SKILL.md) e [oc](.opencode/skills/oc-cli/SKILL.md). Peça ao especialista o procedimento para um recurso conhecido. Os onze agentes podem usar [consultas de leitura com aprovação individual](docs/consultas.md). A ferramenta `consulta_cli` aceita argumentos estruturados para AWS, Azure, Google Cloud, Oracle Cloud e OpenShift. Os 12 atalhos de `consulta_cloud` continuam disponíveis.
+No [exemplo de armazenamento em S3](docs/parecer.md), T05 verifica a trilha. Mesmo quando ela está ativa, T06 ainda exige localizar uma leitura de objeto conhecida no sistema de monitoramento. A conformidade de T05 sozinha não encerra T06.
 
-O plugin valida o comando e os parâmetros antes de pedir autorização. Operações desconhecidas, opções de escrita, troca de contexto e acesso a credenciais ficam fora da interface. Nem toda consulta das CLIs é reconhecida. A identidade local precisa ter somente os privilégios de leitura necessários.
+## Consultas com autorização
 
-Após configurar os aliases locais, experimente `@aws Consulte aws-trilha no alvo auditoria`. Confira a operação e o alias no pedido do OpenCode. Escolha **Allow once** para uma única execução. A opção **Allow always** não executa a consulta. A próxima chamada exige nova aprovação.
+Use o OpenCode interativo em máquina confiável. Instale somente as CLIs necessárias (`aws`, `az`, `gcloud`, `oci` ou `oc`). Faça a autenticação fora do chat com uma identidade de privilégios mínimos de leitura.
 
-- [Consultas KQL](consultas/kql) com [guia de interpretação](.opencode/skills/kql/SKILL.md) para Entra, Azure RBAC, CloudTrail e frescor de eventos.
-- [NIST CSF 2.0 e CSA CCM v4.1](docs/controles.md) com associações por objetivo, exemplos de prova e referências a CIS, ATT&CK e NIST SP 800-61 Rev. 3.
-- [Modelos de registro](modelos) para incidente, hunting, achado, teste de controle, exceção e turno.
-- [Painel local](docs/painel.md) em Python, sem dependências externas, para cobertura, atendimento, prazos e exceções.
-- [Fontes técnicas](docs/fontes.md) e [testes para comparar modelos](docs/validacao.md).
+No terminal, crie a configuração privada. O comando preserva uma cópia já existente.
 
-## Modelos, privacidade e limites
+```bash
+mkdir -p "$HOME/.config/cloud-security-opencode"
+(umask 077 && cp -n exemplos/alvos.exemplo.json "$HOME/.config/cloud-security-opencode/alvos.json")
+```
 
-A configuração não fixa provedor, modelo, temperatura ou chaves. Use um modelo que suporte chamadas de ferramentas para carregar skills e delegar. O formato de configuração é o do [OpenCode 1.x](https://opencode.ai/v1/docs/agents/), testado com a CLI 1.19.6. Para outras versões, consulte o [guia de migração](https://opencode.ai/docs/migrate-v1/) e revalide as permissões antes de usar. Para comparar modelos use sessões novas com as mesmas entradas sintéticas.
+1. Edite `~/.config/cloud-security-opencode/alvos.json` fora do chat. Remova alvos não utilizados e substitua os valores fictícios. Nunca inclua senhas ou tokens. Consulte o [exemplo de configuração](exemplos/alvos.exemplo.json).
+2. Use um alias por conta, região e recurso. Um marcador como `:bucket` resolve o nome localmente. Confira se o perfil e o recurso correspondem ao ambiente pretendido.
+3. Abra uma sessão nova e peça uma leitura, por exemplo `@aws Verifique aws-identidade no alvo auditoria.`
+4. Escolha **Allow once** para aprovar somente aquela chamada ou **Reject** para recusá-la. **Allow always** e um “sim” no chat não autorizam a execução. Se mudar um alias, rejeite o pedido pendente e revise o escopo.
 
-O [perfil do projeto](opencode.json) desativa o compartilhamento de sessões e snapshots, restringe a ferramenta read aos materiais do kit e bloqueia por padrão shell, escrita, web e ferramentas não listadas. Apenas o coordenador do kit delega aos dez especialistas. Revise as [instruções comuns](AGENTS.md) e a configuração efetiva do seu ambiente. Políticas administrativas, plugins, agentes externos e configurações locais podem alterar o comportamento.
+Uma invocação pode paginar e gerar custos. O plugin verifica operações e parâmetros, reduz as respostas localmente e recusa comandos que não consegue validar. A cobertura excede os 12 atalhos e varia por CLI. O `@parecer` tem consultas bloqueadas. Leia os [limites e exemplos por provedor](docs/consultas.md) antes de usar dados reais.
 
-**Use somente dados sanitizados.** O conteúdo da sessão pode ser enviado ao provedor do modelo e persistir no computador. As permissões de ferramentas e o `.gitignore` não impedem esse fluxo. Não anexe logs brutos, IDs reais, credenciais, arquivos de estado ou dados pessoais. Mantenha evidências e registros operacionais em sistemas autorizados fora do clone público.
+## Agentes
 
-As consultas são pontos de partida. Confirme schemas, escopo, custos e janelas antes de qualquer uso real. O analista é responsável pela validação de conclusões, escalonamento e aprovação de mudanças.
+| Agente | Quando chamar |
+| --- | --- |
+| [cloud-soc](.opencode/agents/cloud-soc.md) | Comece aqui quando o caso envolver mais de uma equipe. Coordena os especialistas e consolida conclusões |
+| [@aws](.opencode/agents/aws.md) | Verificar acesso no IAM, exposição do S3 e auditoria com CloudTrail, GuardDuty e Security Hub |
+| [@azure](.opencode/agents/azure.md) | Conferir identidades no Entra ID, atribuições de acesso, Azure Policy, Defender for Cloud e Sentinel |
+| [@gcp](.opencode/agents/gcp.md) | Investigar permissões herdadas, Audit Logs, Security Command Center e perímetros de serviço |
+| [@oci](.opencode/agents/oci.md) | Avaliar Oracle Cloud Infrastructure, compartimentos, Cloud Guard, redes, Object Storage e OKE |
+| [@onprem](.opencode/agents/onprem.md) | Revisar OpenShift on-premises na nuvem privada AWS. Para a camada de infraestrutura, envolva também `@aws` |
+| [@deteccao](.opencode/agents/deteccao.md) | Transformar uma suspeita em hipótese testável e avaliar falsos positivos |
+| [@resposta](.opencode/agents/resposta.md) | Delimitar impacto de incidente e propor preservação, contenção e recuperação |
+| [@governanca](.opencode/agents/governanca.md) | Associar evidências a controles e preparar decisões sobre riscos, exceções e indicadores |
+| [@parecer](.opencode/agents/parecer.md) | Avaliar documentos e produzir o parecer Word e o roteiro JSON |
+| [@validador](.opencode/agents/validador.md) | Verificar a implantação, solicitar autorização por consulta e gerar o relatório Word |
+
+## Comandos do dia a dia
+
+Escreva o comando no chat e acrescente o contexto sanitizado. Para uma análise sem coleta, diga expressamente “não execute consultas”.
+
+| Comando | O que informar | Entrega esperada |
+| --- | --- | --- |
+| `/laboratorio` | Nenhuma entrada adicional | Exercício de OpenShift com dados fictícios |
+| `/triagem` | Alerta, horário, origem e escopo | Urgência, impacto provável e próxima decisão |
+| `/hunt` | Hipótese, intervalo e fontes | Plano de investigação e explicações alternativas |
+| `/kql` | Pergunta, tabela ou consulta Kusto | Consulta comentada, limites e teste negativo |
+| `/telemetria` | Fonte, destino e último evento conhecido | Onde a coleta pode ter falhado e como confirmar |
+| `/postura` | Ativos e configurações observadas | Desvios priorizados por exposição e impacto |
+| `/acessos` | Identidade, função e recurso | Permissões efetivas, excessos e conflitos de função |
+| `/iac` | Alteração sanitizada de infraestrutura como código | Riscos da mudança, mitigação e verificação após implantação |
+| `/vulns` | Achados existentes e contexto dos ativos | Ordem de correção e critério de encerramento |
+| `/oci` | Serviço Oracle e compartimento por alias | Avaliação de acesso, rede e auditoria na OCI |
+| `/onprem` | Projeto, pod e mudança no cluster | Revisão das permissões, isolamento e auditoria no OpenShift |
+| `/parecer` | Iniciativa, documentos, fase e aliases | Word com a recomendação e JSON com os testes |
+| `/validar-projeto` | ID, versão e intenção de revisar ou executar | Revisão no chat ou relatório Word da execução local |
+| `/controles` | Objetivo de segurança e evidência disponível | Associação a frameworks e lacunas de comprovação |
+| `/risco` | Achados, prazos e exceções | Priorização e decisões para os responsáveis |
+| `/turno` | Eventos, decisões e itens em aberto | Passagem de turno com responsáveis e prazos UTC |
+
+## Skills
+
+Os links abrem o procedimento usado pelo agente. Para conferir um resultado, consulte a skill correspondente e compare o escopo e as evidências solicitadas.
+
+| Skill | O que orienta |
+| --- | --- |
+| [aws-cli](.opencode/skills/aws-cli/SKILL.md) | Confirmar conta, entrega do CloudTrail e bloqueios de acesso público no S3 |
+| [azure-cli](.opencode/skills/azure-cli/SKILL.md) | Verificar assinatura, diagnóstico e eventos de gestão de um recurso |
+| [gcp-cli](.opencode/skills/gcp-cli/SKILL.md) | Revisar filtros e destinos de logs em um projeto |
+| [oci-cli](.opencode/skills/oci-cli/SKILL.md) | Delimitar leituras por perfil, região e compartimento Oracle |
+| [oc-cli](.opencode/skills/oc-cli/SKILL.md) | Conferir contexto, projeto, permissões próprias e recursos no cluster |
+| [seguranca-openshift](.opencode/skills/seguranca-openshift/SKILL.md) | Avaliar restrições de segurança dos pods, operadores, isolamento e recuperação |
+| [kql](.opencode/skills/kql/SKILL.md) | Escrever e testar consultas para Microsoft Sentinel e Log Analytics |
+| [hunting-cloud](.opencode/skills/hunting-cloud/SKILL.md) | Formular uma hipótese e procurar evidências que a sustentem ou refutem |
+| [cobertura-logs](.opencode/skills/cobertura-logs/SKILL.md) | Medir atraso, ausência de eventos e retenção na cadeia de coleta |
+| [resposta-incidentes](.opencode/skills/resposta-incidentes/SKILL.md) | Preservar evidências e propor ações de resposta e recuperação |
+| [passagem-turno](.opencode/skills/passagem-turno/SKILL.md) | Organizar o que ocorreu, o que falta e quem assume cada ação |
+| [postura-cloud](.opencode/skills/postura-cloud/SKILL.md) | Distinguir exposição efetiva de uma configuração potencialmente arriscada |
+| [revisao-iam](.opencode/skills/revisao-iam/SKILL.md) | Verificar privilégios herdados, acessos temporários e segregação de funções |
+| [revisao-iac](.opencode/skills/revisao-iac/SKILL.md) | Avaliar mudanças em Terraform, CloudFormation, Bicep e Kubernetes |
+| [vulnerabilidades](.opencode/skills/vulnerabilidades/SKILL.md) | Priorizar achados existentes pela versão afetada, exposição e criticidade |
+| [controles-cloud](.opencode/skills/controles-cloud/SKILL.md) | Relacionar evidências ao NIST CSF 2.0, CSA CCM e CIS |
+| [gestao-riscos](.opencode/skills/gestao-riscos/SKILL.md) | Acompanhar riscos residuais, exceções, responsáveis e vencimentos |
+| [parecer-cloud](.opencode/skills/parecer-cloud/SKILL.md) | Converter requisitos de segurança em condições e testes rastreáveis |
+| [validacao-cloud](.opencode/skills/validacao-cloud/SKILL.md) | Comparar a implantação com o parecer e documentar desvios e retestes |
+
+## Ferramentas internas
+
+O agente escolhe a ferramenta. No uso normal, basta indicar a tarefa, o escopo e se deseja executar ou apenas revisar.
+
+| Ferramenta | Função |
+| --- | --- |
+| `ler_anexo` | Lê uma parte do documento ou imagem indicado em `local/iniciativas/` |
+| `emitir_parecer` | Confere os vínculos entre riscos e testes e grava o par Word e JSON sem sobrescrever versões |
+| `ler_emissao` | Recupera o par local e gera uma referência para detectar mudanças durante a validação |
+| `validar_emissao` | Executa o JSON do par revisado com autorização por consulta e grava o Word de resultados |
+| `validar_roteiro` | Avalia um JSON avulso, sem o Word de origem, e retorna os resultados no chat |
+| `consulta_cli` | Prepara uma leitura com argumentos específicos para uma das cinco CLIs |
+| `consulta_cloud` | Usa um dos [12 atalhos de consulta](docs/consultas.md#atalhos-de-consulta_cloud) com escopo e resumo predefinidos |
+
+## Painel de gestão
+
+No terminal, com Python 3.10 ou superior, calcule as métricas do [inventário fictício](exemplos/painel.json). O painel usa um registro por ativo e controle e não consulta a nuvem.
+
+```bash
+python3 scripts/painel.py exemplos/painel.json --corte 2026-01-12
+```
+
+O exemplo tem cinco avaliações aplicáveis, quatro concluídas e duas conformes. A cobertura é de 80% e o atendimento entre os avaliados é de 50%. O [guia do painel](docs/painel.md) explica os denominadores, prazos e exceções.
+
+## Materiais de apoio e manutenção
+
+| Item | Uso |
+| --- | --- |
+| [AGENTS.md](AGENTS.md) e [opencode.json](opencode.json) | Instruções comuns, agente principal e permissões do projeto |
+| [Agentes](.opencode/agents), [comandos](.opencode/commands) e [skills](.opencode/skills) | Personalizar especialistas, entradas do chat e procedimentos |
+| [Plugins](.opencode/plugins) e [bibliotecas](.opencode/lib) | Revisar as ferramentas, autorizações, validação de parâmetros e tratamento dos resultados |
+| [Consultas KQL](consultas/kql) | Exemplos de laboratório, entradas no Entra ID, alterações de função, eventos AWS e atraso dos logs |
+| [Modelos de registro](modelos) | Estruturas para incidente, hunting, achado, controle, exceção, turno, parecer e validação |
+| [Controles](docs/controles.md) e [fontes técnicas](docs/fontes.md) | Conferir o NIST CSF 2.0, o CSA CCM v4.1 e referências dos provedores |
+| [Exemplos](exemplos) | Casos fictícios para experimentar sem dados da organização |
+| [Processamento de documentos](scripts/documentos) | Ler anexos e gerar arquivos locais com as [dependências Python](requirements-parecer.txt) |
+| [Gerador de referências](scripts/gerar_referencia.py) | Atualizar os índices de operações de leitura durante a manutenção do projeto |
+| [Testes](tests) e [guia de validação](docs/validacao.md) | Verificar permissões, documentos, resultados e compatibilidade com o OpenCode |
+
+## Privacidade e limites
+
+**Use apenas dados sanitizados.** A pasta `local/` é ignorada pelo Git. O conteúdo lido, imagens, aliases e resumos podem permanecer no histórico da sessão e seguir para o provedor do modelo. Não envie credenciais, identificadores reais, logs brutos, arquivos de estado ou dados pessoais. Guarde evidências oficiais em sistemas autorizados.
+
+O perfil do kit desativa o compartilhamento de sessões e snapshots e bloqueia por padrão shell, escrita geral e acesso à web. As ferramentas documentais gravam somente nas pastas previstas. Confira as permissões efetivas após atualizar modelos, plugins ou configurações administrativas. Os agentes propõem correções. A equipe responsável decide e executa as mudanças pelo processo aprovado.

@@ -69,16 +69,16 @@ const simulated = {
   T03: { "PolicyStatus.IsPublic": false }, T05: { ativa: false, erroEntrega: false }, T07: { Status: "Enabled" },
 }
 
-function session(answers) {
+function session(answers, document, agent = "validador") {
   const prompts = [], calls = []
   const plugin = createPlugin(async () => targets, async plan => {
     const prompt = prompts.at(-1)
     calls.push(plan.bin)
     const id = prompt.match(/T[0-9]+/)?.[0]
     return JSON.stringify({ consulta: plan.label, resumo: simulated[id] ?? {}, fimUTC: "2026-01-01T00:00:00Z" })
-  })
+  }, document)
   const ctx = {
-    sessionID: "S", abort: new AbortController().signal,
+    agent, sessionID: "S", abort: new AbortController().signal,
     async ask(input) {
       prompts.push(input.permission)
       const id = String(prompts.length)
@@ -194,4 +194,73 @@ test("Oracle e OpenShift usam executáveis e escopos distintos, inclusive para a
   assert.equal(prepare("ocp-pod", old).bin, "oc")
   assert.throws(() => prepare("ocp-pod", oci))
   assert.throws(() => prepareCLI(["oci","os","bucket","get"], old))
+})
+
+const emission = { parecer: script.parecer, versao: script.versao, referencia: "b".repeat(64) }
+function documents(saves, fail = false) {
+  return async (op, args) => {
+    if (op === "ler_emissao") {
+      assert.deepEqual(args, { parecer: emission.parecer, versao: emission.versao, parte: 1 })
+      return { referencia: emission.referencia, roteiro: structuredClone(script) }
+    }
+    assert.equal(op, "salvar_validacao")
+    assert.equal(args.referencia, emission.referencia)
+    saves.push(args.avaliacao)
+    if (fail) throw new Error("motivo privado")
+    return { word: "validacao.docx" }
+  }
+}
+
+test("apenas o validador executa o par revisado e os resultados vêm do executor", async () => {
+  const saves = []
+  const { invoke, calls, prompts } = session(Array(5).fill("once"), documents(saves))
+  const result = JSON.parse(await invoke("validar_emissao", emission))
+  assert.equal(result.relatorio, "validacao.docx")
+  assert.equal(new Set(prompts).size, 5)
+  assert.equal(calls.length, 5)
+  assert.equal(saves.length, 1)
+  assert.deepEqual(saves[0].resultados, result.resultados)
+  assert.deepEqual(result.resultados[4].evidencia.ativa, { esperado: true, observado: false })
+  assert.equal(result.resultados[4].estado, "DESVIO")
+  assert.equal(result.resultados[5].estado, "PENDENTE_MANUAL")
+  assert.doesNotMatch(JSON.stringify(saves), /bucket-exemplo|privado/)
+})
+
+test("versão trocada, agente indevido ou evidência injetada não iniciam consultas", async () => {
+  for (const [agent, args] of [
+    ["validador", { ...emission, referencia: "a".repeat(64) }],
+    ["validador", { ...emission, resultados: [] }],
+    ["validador", { ...emission, roteiro: script }],
+    ["aws", emission],
+  ]) {
+    const saves = []
+    const { invoke, prompts } = session(["once"], documents(saves), agent)
+    await invoke("validar_emissao", args)
+    assert.equal(prompts.length, 0)
+    assert.equal(saves.length, 0)
+  }
+})
+
+test("recusa ou aprovação persistente registra relatório parcial sem nova CLI", async () => {
+  for (const answer of ["reject", "always"]) {
+    const saves = []
+    const { invoke, calls, prompts } = session(["once", answer], documents(saves))
+    const result = JSON.parse(await invoke("validar_emissao", emission))
+    assert.equal(result.relatorio, "validacao.docx")
+    assert.equal(calls.length, 1)
+    assert.equal(prompts.length, 2)
+    assert.equal(saves[0].interrompido, true)
+    assert.equal(saves[0].resultados[1].motivo, "Sem aprovação individual")
+    assert.equal(saves[0].resultados[2].estado, "NAO_EXECUTADO")
+  }
+})
+
+test("falha do Word mantém a avaliação sem consultas adicionais", async () => {
+  const saves = []
+  const { invoke, calls } = session(Array(5).fill("once"), documents(saves, true))
+  const result = JSON.parse(await invoke("validar_emissao", emission))
+  assert.match(result.erro, /Não repita/)
+  assert.equal(result.relatorio, undefined)
+  assert.equal(calls.length, 5)
+  assert.deepEqual(result.resultados, saves[0].resultados)
 })

@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto"
 import { readFile } from "node:fs/promises"
 import { homedir } from "node:os"
 import { join } from "node:path"
+import { processDocument } from "./processo.mjs"
 import { validate } from "./roteiro.mjs"
 import { prepareCLI } from "./cli.mjs"
 import { operations, prepare, run } from "./provedores.mjs"
@@ -15,7 +16,7 @@ const blocked = "Consulta não executada. É necessária uma autorização indiv
 
 // A resolução de ask() sozinha também pode indicar uma regra preexistente de allow.
 // Vincule a resposta explícita à sessão e à solicitação única desta execução.
-export function createPlugin(load = targets, executePlan = run) {
+export function createPlugin(load = targets, executePlan = run, document = processDocument) {
   const pending = new Map()
   const alias = { type: "string", pattern: aliasPattern.source, description: "Alias cadastrado localmente pelo operador" }
   async function execute(tool, args, ctx) {
@@ -64,6 +65,40 @@ export function createPlugin(load = targets, executePlan = run) {
     return executePlan(plan, ctx.abort)
   }
 
+  async function runScript(script, ctx) {
+    const config = script.itens.every(i => i.metodo === "manual") ? {} : await load()
+    return await validate(script, config, async (method, item, plan) => {
+      const prefix = script.parecer + "/" + script.versao + "/" + item.id + " "
+      const output = await perform(method, item.alvo, plan, ctx, prefix)
+      return output === blocked ? null : output
+    })
+  }
+
+  // O modelo identifica a versão revisada. Somente o executor produz os resultados.
+  async function runEmission(args, ctx) {
+    if (ctx.agent !== "validador" || ctx.abort.aborted || !args || Object.keys(args).length !== 3
+        || !["parecer", "versao", "referencia"].every(k => typeof args[k] === "string")
+        || !/^[a-f0-9]{64}$/.test(args.referencia)) return "Emissão sem autorização ou referência inválida."
+    const { parecer, versao, referencia } = args
+    let evaluation
+    try {
+      const pair = await document("ler_emissao", { parecer, versao, parte: 1 }, ctx.abort)
+      if (pair.erro || pair.referencia !== referencia || pair.roteiro.parecer !== parecer ||
+          pair.roteiro.versao !== versao) return "Emissão alterada ou indisponível. Revise o par antes de executar."
+      const inicioUTC = new Date().toISOString()
+      const result = await runScript(pair.roteiro, ctx)
+      evaluation = { ...JSON.parse(result), inicioUTC, fimUTC: new Date().toISOString() }
+    } catch {
+      return "Validação interrompida. Confira a emissão, os aliases e o roteiro. Não tente novamente sem novo pedido."
+    }
+    // Uma recusa interrompe as CLIs. Ainda é possível registrar o resultado parcial local.
+    try {
+      const saved = await document("salvar_validacao", { parecer, versao, referencia, avaliacao: evaluation })
+      if (saved.word) return JSON.stringify({ ...evaluation, relatorio: saved.word, contagens: saved.contagens })
+    } catch { /* Preservar as evidências sanitizadas se o Word falhar. */ }
+    return JSON.stringify({ ...evaluation, erro: "Não foi possível gravar o Word. Confira a versão e a pasta local. Não repita as consultas." })
+  }
+
   return {
     async event({ event }) {
       const p = event.properties
@@ -90,8 +125,16 @@ export function createPlugin(load = targets, executePlan = run) {
         },
         execute: (args, ctx) => execute("consulta_cloud", args, ctx),
       },
+      validar_emissao: {
+        description: "Executa uma única vez o roteiro do par local revisado e grava o relatório Word. Exclusivo do validador após pedido explícito. Exige Allow once por consulta. Use a referencia de ler_emissao.",
+        args: {
+          parecer: { type: "string" }, versao: { type: "string" },
+          referencia: { type: "string", pattern: "^[a-f0-9]{64}$" },
+        },
+        execute: runEmission,
+      },
       validar_roteiro: {
-        description: "Executa o roteiro JSON de um parecer já revisado. Cada etapa de CLI exige confirmação independente. Use apenas após pedido de validação. Veja docs/parecer.md.",
+        description: "Executa um roteiro avulso revisado, sem Word. Para uma emissão local use validar_emissao. Cada etapa de CLI exige confirmação independente. Use apenas após pedido de validação. Veja docs/parecer.md.",
         args: {
           roteiro: {
             type: "object", required: ["parecer", "versao", "itens"],
@@ -105,12 +148,7 @@ export function createPlugin(load = targets, executePlan = run) {
           try {
             if (Object.keys(args).length !== 1) throw new Error()
             const script = structuredClone(args.roteiro)
-            const config = script.itens.every(i => i.metodo === "manual") ? {} : await load()
-            return await validate(script, config, async (method, item, plan) => {
-              const prefix = script.parecer + "/" + script.versao + "/" + item.id + " "
-              const output = await perform(method, item.alvo, plan, ctx, prefix)
-              return output === blocked ? null : output
-            })
+            return await runScript(script, ctx)
           } catch {
             return "Não foi possível validar o roteiro. Confira o formato, os alvos locais, as operações e os campos em docs/parecer.md."
           }

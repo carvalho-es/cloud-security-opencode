@@ -1,8 +1,8 @@
 ---
-description: Conferir a implantação contra um parecer com validação automática e autorização por consulta
+description: Conferir a implantação, solicitar autorização por consulta e emitir relatório Word
 agent: cloud-soc
 ---
-Carregue a skill validacao-cloud. Encaminhe a versão aceita, as regras e o roteiro ao especialista validador. Para uma emissão local identificada, peça que o especialista leia o par com ler_emissao antes da conferência. Se o operador pedir simulação, apenas revise o plano. Para execução real explícita, use validar_roteiro uma única vez para a sequência e aguarde cada decisão. Relate o que foi verificado e o que ficou pendente.
+Carregue a skill validacao-cloud. Encaminhe o pedido com ID e versão ao especialista validador. Para revisão ou simulação, peça apenas a leitura e a análise do par. Para execução real explícita, peça que use ler_emissao e depois validar_emissao uma única vez, respeitando cada autorização. Devolva o caminho confirmado do relatório Word, os estados dos testes, as pendências e as correções propostas. Não duplique as chamadas. Para roteiro avulso, siga a orientação da skill.
 
-Contexto de validação:
+Pedido do operador
 $ARGUMENTS

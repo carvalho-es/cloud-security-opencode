@@ -1,6 +1,6 @@
 # Consultas de leitura com autorização individual
 
-Use `consulta_cli` para montar uma consulta de leitura ou `consulta_cloud` para um dos 12 atalhos com resumo especializado. As duas ferramentas estão disponíveis aos onze agentes. O [roteiro de parecer](parecer.md) usa a mesma autorização por comando. O shell continua bloqueado.
+Use `consulta_cli` para montar uma consulta de leitura ou `consulta_cloud` para um dos 12 atalhos com resumo especializado. O agente `@parecer` tem as consultas bloqueadas. Os demais agentes podem solicitar leituras. O [roteiro de parecer](parecer.md) usa a mesma autorização por comando. O shell continua bloqueado.
 
 ## Configuração local
 

@@ -60,9 +60,16 @@ Exemplos alternativos de itens, para adaptação ao parecer e aos aliases efetiv
 
 ## 3. Validar depois da implantação
 
-Em uma simulação, use `/validar-projeto Simule exemplos/parecer.md e exemplos/roteiro.json. Não consulte ambientes.` Para execução real, indique explicitamente a versão aceita, as regras, o ambiente, os aliases e o roteiro revisado no contexto autorizado. Por exemplo, `/validar-projeto Execute o roteiro revisado da versão 2.0 do parecer PC-42 apresentado nesta sessão. Registre cada desvio.`
+Para conferir um par já gerado, informe ao [validador](../.opencode/agents/validador.md) o ID, a versão e o ambiente. Comece pela revisão. Solicite execução somente após comparar os recursos e os critérios com a implantação.
 
-O [validador](../.opencode/agents/validador.md) deve conferir o escopo e acionar a ferramenta uma vez para o roteiro. O [executor](../.opencode/lib/roteiro.mjs) valida todos os itens antes da primeira chamada, preserva a ordem e pede **Allow once** para cada CLI com parecer, versão, teste, alias e operação. Os valores locais são resolvidos no início. Se mudar um alias, recuse o pedido e revise o roteiro antes de reiniciar.
+```text
+/validar-projeto Revise a emissão local PC-42 versão 1.0. Não execute consultas.
+/validar-projeto Execute o roteiro revisado de PC-42 versão 1.0 no escopo do alias auditoria e gere o relatório Word.
+```
+
+O especialista usa `ler_emissao` para ler o Word e o JSON. A ferramenta `validar_emissao` recebe somente ID, versão e a referência da leitura. O plugin verifica novamente o par e usa o JSON local para executar e gerar o [relatório em Word](documentos.md#relatório-de-validação). Se a emissão mudar, revise a nova versão. Para um roteiro avulso sem Word, `validar_roteiro` recebe diretamente o JSON e retorna a avaliação no chat. Não combine os dois fluxos.
+
+O [executor](../.opencode/lib/roteiro.mjs) valida todos os itens antes da primeira chamada, preserva a ordem e pede **Allow once** para cada CLI com parecer, versão, teste, alias e operação. Os valores locais são resolvidos no início. Se mudar um alias, recuse o pedido e revise o roteiro antes de reiniciar.
 
 | Estado | Significado |
 | --- | --- |

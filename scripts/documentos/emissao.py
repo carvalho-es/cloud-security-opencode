@@ -109,14 +109,13 @@ def reference(plan):
     return hashlib.sha256(json.dumps(plan, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 
 
-def build(report, plan):
-    tests = check(report, plan)
+def new_document(plan, title, subject):
     doc = Document()
     date = datetime.now(timezone.utc).strftime("%d/%m/%Y UTC")
     code = f"{plan['parecer']}    v{plan['versao']}"
     props = doc.core_properties
-    props.title = "Parecer de segurança em nuvem"
-    props.subject = report["iniciativa"][:200]
+    props.title = title
+    props.subject = subject[:200]
     props.author = "Segurança em nuvem"
     props.comments = ""
     props.identifier = reference(plan)
@@ -137,6 +136,12 @@ def build(report, plan):
         run.font.color.rgb = RGBColor.from_string("325469")
     element(p._p, "fldSimple", instr="PAGE")
     doc.add_heading(props.title, 0)
+    return doc
+
+
+def build(report, plan):
+    tests = check(report, plan)
+    doc = new_document(plan, "Parecer de segurança em nuvem", report["iniciativa"])
     doc.add_heading(report["iniciativa"], 1)
     doc.add_heading("Recomendação técnica", 2)
     p = doc.add_paragraph()
@@ -171,6 +176,6 @@ def build(report, plan):
     buf = BytesIO()
     doc.save(buf)
     buf.seek(0)
-    if Document(buf).core_properties.title != props.title:
+    if Document(buf).core_properties.title != doc.core_properties.title:
         raise ValueError("Falha ao verificar Word")
     return buf.getvalue()

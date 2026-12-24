@@ -1,28 +1,6 @@
-import { execFile } from "node:child_process"
-import { existsSync } from "node:fs"
-import { join } from "node:path"
-import { fileURLToPath } from "node:url"
-import { promisify } from "node:util"
+import { processDocument } from "./processo.mjs"
 import { targets } from "./consulta.mjs"
 import { compile } from "./roteiro.mjs"
-
-const invoke = promisify(execFile)
-const root = fileURLToPath(new URL("../../", import.meta.url))
-const venv = join(root, "local/venv-parecer", process.platform === "win32" ? "Scripts/python.exe" : "bin/python")
-const worker = join(root, "scripts/documentos/main.py")
-
-async function run(op, args, signal) {
-  const payload = JSON.stringify({ op, args })
-  if (Buffer.byteLength(payload) > 512 * 1024) return { erro: "Reduza a emissão para até 512 KiB." }
-  const python = existsSync(venv) ? venv : "python3"
-  const call = invoke(python, ["-I", "-B", worker], {
-    cwd: root, signal, timeout: 45000, maxBuffer: 24 * 1024 * 1024,
-    env: { PATH: process.env.PATH, LANG: "C.UTF-8", SystemRoot: process.env.SystemRoot },
-  })
-  call.child.stdin.on("error", () => {}) // O erro do processo também encerra a promessa.
-  call.child.stdin.end(payload)
-  return JSON.parse((await call).stdout)
-}
 
 const str = { type: "string" }
 const part = { type: "integer", minimum: 1, description: "Comece em 1. Leia até total." }
@@ -43,7 +21,7 @@ report.properties.regras.items.properties.tipo = { type: "string", enum: ["Permi
 const script = record("parecer versao itens")
 script.properties.itens = list({ type: "object" })
 
-export function createDocuments(load = targets, processFile = run) {
+export function createDocuments(load = targets, processFile = processDocument) {
   async function check(plan) {
     const config = plan.itens.every(i => i.metodo === "manual") ? {} : await load()
     compile(plan, config)
