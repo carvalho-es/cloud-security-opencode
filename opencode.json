@@ -44,6 +44,8 @@
       "deteccao": "allow",
       "governanca": "allow",
       "resposta": "allow"
-    }
+    },
+    "consulta_cloud": "ask",
+    "consulta_cloud *": "ask"
   }
 }

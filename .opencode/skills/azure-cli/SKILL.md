@@ -1,8 +1,10 @@
 ---
 name: azure-cli
-description: Prepara consultas az de contexto, configurações de diagnóstico e Activity Log de um recurso Azure delimitado.
+description: Executa consultas aprovadas com consulta_cloud e prepara consultas az de contexto, configurações de diagnóstico e Activity Log de um recurso Azure delimitado.
 ---
 # Leitura Azure
+
+Para execução solicitada, use consulta_cloud com o alias local e uma destas operações por vez — azure-conta, azure-diagnostico e azure-atividade. Consulte docs/consultas.md para entender o resumo disponível. Cada chamada exige Allow once. Em caso de recusa, pare. Os exemplos abaixo são para conferência manual e podem retornar mais dados que o plugin.
 
 Use sessão já autenticada com leitura mínima. O analista define localmente assinatura e ID completo de um recurso dessa assinatura. Confira tenant e assinatura no primeiro resultado antes de continuar. Não mude os padrões da sessão.
 

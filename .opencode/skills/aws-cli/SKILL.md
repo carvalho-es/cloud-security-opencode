@@ -1,8 +1,10 @@
 ---
 name: aws-cli
-description: Prepara comandos AWS CLI v2 para conferir identidade, entrega CloudTrail e bloqueio público S3 em recursos conhecidos.
+description: Executa consultas aprovadas com consulta_cloud e prepara comandos AWS CLI v2 para conferir identidade, entrega CloudTrail e bloqueio público S3 em recursos conhecidos.
 ---
 # Leitura AWS
+
+Para execução solicitada, use consulta_cloud com o alias local e uma destas operações por vez — aws-identidade, aws-trilha, aws-seletores e aws-bucket. Consulte docs/consultas.md para entender o resumo disponível. Cada chamada exige Allow once. Em caso de recusa, pare. Os exemplos abaixo são para conferência manual e podem retornar mais dados que o plugin.
 
 Peça ao operador que defina localmente perfil temporário de leitura, região de origem da trilha e ARN autorizado. Mantenha identificadores fora da conversa. Os exemplos são Bash, escolha apenas o bloco pertinente. Pare se a conta ou o papel diferirem do esperado.
 

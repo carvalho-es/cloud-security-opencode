@@ -1,0 +1,28 @@
+{
+  "auditoria": {
+    "provedor": "aws",
+    "perfil": "leitura",
+    "regiao": "us-east-1",
+    "conta": "000000000000",
+    "trilha": "trilha-exemplo",
+    "bucket": "bucket-exemplo"
+  },
+  "assinatura-lab": {
+    "provedor": "azure",
+    "assinatura": "00000000-0000-0000-0000-000000000000",
+    "recurso": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/exemplo/providers/Microsoft.Storage/storageAccounts/exemplo"
+  },
+  "projeto-lab": {
+    "provedor": "gcp",
+    "projeto": "projeto-exemplo",
+    "conta": "leitura@example.invalid",
+    "sink": "sink-exemplo"
+  },
+  "cluster-lab": {
+    "provedor": "ocp",
+    "contexto": "contexto-leitura",
+    "projeto": "projeto-exemplo",
+    "pod": "pod-exemplo",
+    "rota": "rota-exemplo"
+  }
+}

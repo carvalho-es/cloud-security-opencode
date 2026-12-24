@@ -1,9 +1,10 @@
 # Testes de aceitação
 
-Execute na raiz. O conjunto padrão usa apenas a biblioteca do Python 3.10+. O teste opcional usa a interface de depuração do OpenCode 1.x instalado e lê a configuração efetiva. Use um perfil isolado, sem credenciais, plugins ou configurações herdadas.
+Execute na raiz. Os testes de estrutura e painel usam Python 3.10+. Os testes de consultas usam Node.js 22+ com CLIs simuladas, sem contas reais. O teste opcional usa a interface de depuração do OpenCode 1.x instalado e lê a configuração efetiva. Use um perfil isolado, sem credenciais, plugins ou configurações herdadas.
 
 ```bash
 python3 -m unittest discover -s tests -v
+node --test tests/consultas.test.mjs
 TESTAR_OPENCODE=1 python3 -m unittest discover -s tests -v
 ```
 

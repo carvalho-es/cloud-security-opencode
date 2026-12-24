@@ -22,7 +22,9 @@ class TestProjeto(unittest.TestCase):
         regras = CONFIG["permission"]
         self.assertEqual(next(iter(regras)), "*")
         self.assertEqual(regras["*"], "deny")
-        self.assertEqual(set(regras), {"*", "read", "question", "skill", "task"})
+        self.assertEqual(set(regras), {"*", "read", "question", "skill", "task", "consulta_cloud", "consulta_cloud *"})
+        self.assertEqual(regras["consulta_cloud"], "ask")
+        self.assertEqual(regras["consulta_cloud *"], "ask")
         self.assertEqual(regras["read"]["*"], "deny")
         self.assertEqual(regras["skill"], {"*": "deny", **dict.fromkeys(SKILLS, "allow")})
         subs = AGENTES.keys() - {"cloud-soc"}
@@ -73,6 +75,7 @@ class TestProjeto(unittest.TestCase):
             self.assertEqual(agente["mode"], "primary" if principal else "subagent")
             ferramentas = agente["tools"]
             self.assertTrue(ferramentas["skill"] and ferramentas["read"])
+            self.assertTrue(ferramentas["consulta_cloud"])
             self.assertEqual(ferramentas["task"], principal)
             for acao in ["edit", "write", "bash", "webfetch", "websearch"]:
                 self.assertFalse(ferramentas[acao], (nome, acao))

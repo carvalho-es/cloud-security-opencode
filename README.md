@@ -49,7 +49,9 @@ Escolha o modelo com `/models`, confirme o agente `cloud-soc` e digite `/laborat
 | `/controles` · `/risco` | Evidência por controle, exceções e decisões executivas |
 | `/laboratorio` | Exercício guiado de OpenShift com dados sintéticos |
 
-As [16 skills](.opencode/skills) incluem roteiros de leitura com [AWS CLI](.opencode/skills/aws-cli/SKILL.md), [az](.opencode/skills/azure-cli/SKILL.md), [gcloud](.opencode/skills/gcp-cli/SKILL.md) e [oc](.opencode/skills/oc-cli/SKILL.md). Peça ao especialista o procedimento para um recurso conhecido. O operador revisa e executa apenas as consultas autorizadas em ambiente próprio.
+As [16 skills](.opencode/skills) incluem roteiros de leitura com [AWS CLI](.opencode/skills/aws-cli/SKILL.md), [az](.opencode/skills/azure-cli/SKILL.md), [gcloud](.opencode/skills/gcp-cli/SKILL.md) e [oc](.opencode/skills/oc-cli/SKILL.md). Peça ao especialista o procedimento para um recurso conhecido. Os oito agentes podem usar a ferramenta `consulta_cloud` para executar [12 consultas de leitura com aprovação individual](docs/consultas.md).
+
+Após configurar os aliases locais, experimente `@aws Consulte aws-trilha no alvo auditoria`. Confira a operação e o alias no pedido do OpenCode. Escolha **Allow once** para uma única execução. A opção **Allow always** não executa a consulta. A próxima chamada exige nova aprovação.
 
 - [Consultas KQL](consultas/kql) com [guia de interpretação](.opencode/skills/kql/SKILL.md) para Entra, Azure RBAC, CloudTrail e frescor de eventos.
 - [NIST CSF 2.0 e CSA CCM v4.1](docs/controles.md) com associações por objetivo, exemplos de prova e referências a CIS, ATT&CK e NIST SP 800-61 Rev. 3.
@@ -61,7 +63,7 @@ As [16 skills](.opencode/skills) incluem roteiros de leitura com [AWS CLI](.open
 
 A configuração não fixa provedor, modelo, temperatura ou chaves. Use um modelo que suporte chamadas de ferramentas para carregar skills e delegar. O formato de configuração é o do [OpenCode 1.x](https://opencode.ai/v1/docs/agents/), testado com a CLI 1.19.6. Para outras versões, consulte o [guia de migração](https://opencode.ai/docs/migrate-v1/) e revalide as permissões antes de usar. Para comparar modelos use sessões novas com as mesmas entradas sintéticas.
 
-O [perfil do projeto](opencode.json) desativa o compartilhamento de sessões e snapshots, restringe leituras a materiais do kit e bloqueia por padrão shell, escrita, web e ferramentas não listadas. Apenas o coordenador do kit delega aos sete especialistas. Revise as [instruções comuns](AGENTS.md) e a configuração efetiva do seu ambiente. Políticas administrativas, plugins, agentes externos e configurações locais podem alterar o comportamento.
+O [perfil do projeto](opencode.json) desativa o compartilhamento de sessões e snapshots, restringe a ferramenta read aos materiais do kit e bloqueia por padrão shell, escrita, web e ferramentas não listadas. Apenas o coordenador do kit delega aos sete especialistas. Revise as [instruções comuns](AGENTS.md) e a configuração efetiva do seu ambiente. Políticas administrativas, plugins, agentes externos e configurações locais podem alterar o comportamento.
 
 **Use somente dados sanitizados.** O conteúdo da sessão pode ser enviado ao provedor do modelo e persistir no computador. As permissões de ferramentas e o `.gitignore` não impedem esse fluxo. Não anexe logs brutos, IDs reais, credenciais, arquivos de estado ou dados pessoais. Mantenha evidências e registros operacionais em sistemas autorizados fora do clone público.
 

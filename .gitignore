@@ -24,3 +24,4 @@ node_modules/
 .opencode/package.json
 .opencode/*lock*
 .opencode/.gitignore
+alvos.json

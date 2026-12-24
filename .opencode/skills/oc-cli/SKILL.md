@@ -1,8 +1,10 @@
 ---
 name: oc-cli
-description: Orienta verificações oc de contexto, autorização própria, SCC efetiva e rede de um projeto OpenShift.
+description: Executa consultas aprovadas com consulta_cloud e orienta verificações oc de contexto, autorização própria, SCC efetiva e rede de um projeto OpenShift.
 ---
 # Leitura OpenShift
+
+Para execução solicitada, use consulta_cloud com o alias local e uma destas operações por vez — ocp-pod, ocp-rota e ocp-rede. Consulte docs/consultas.md para entender o resumo disponível. Cada chamada exige Allow once. Em caso de recusa, pare. Os exemplos abaixo são para conferência manual e podem retornar mais dados que o plugin.
 
 Use oc compatível com o cluster. O analista verifica localmente o contexto e a identidade esperada. Pare em divergência, erro de certificado ou autorização insuficiente. Não use impersonação. A revisão de autorização abaixo verifica a sessão atual e não o acesso da conta do pod.
 
