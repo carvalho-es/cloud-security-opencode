@@ -4,7 +4,7 @@ description: Executa consultas de leitura da Oracle Cloud Infrastructure via con
 ---
 # Oracle Cloud Infrastructure
 
-Use a CLI `oci`, operada pelo agente oci. Confirme com o analista o alias do alvo, a região pretendida e o limite de responsabilidade. Mantenha OCIDs, nomes de recursos e perfis no arquivo local descrito em docs/consultas.md. Sem login, emissão de token, chamada REST livre, acesso a conteúdo de Secrets ou alteração de recursos. Requeira Allow once em cada invocação. Pare em recusa ou divergência de escopo.
+Use a CLI `oci`, operada pelo agente oci. Confirme com o analista o alias do alvo, a região pretendida e o limite de responsabilidade. Mantenha OCIDs, nomes de recursos e perfis no arquivo local descrito em docs/consultas.md. Sem login, emissão de token, chamada REST livre, acesso a conteúdo de Secrets ou alteração de recursos. Cada invocação exige a confirmação do operador no confirmador local. Pare em recusa ou divergência de escopo.
 
 Para cada pergunta envie à ferramenta consulta_cli o alias em alvo e apenas um vetor em argumentos.
 

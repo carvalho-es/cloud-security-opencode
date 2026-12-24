@@ -19,7 +19,7 @@ Esses critérios são uma proposta de trabalho. Use a política fornecida quando
 
 ## 2. Conferir o roteiro
 
-Leia o [exemplo de oito testes](../exemplos/roteiro.json). A ferramenta `validar_roteiro` recebe um objeto `roteiro` com `parecer`, `versao` e `itens`. Use de 1 a 40 testes por roteiro e divida iniciativas maiores em lotes identificados. IDs usam letras, números, ponto, hífen ou sublinhado, até 48 caracteres. Cada item inclui `id` único, `risco`, `controle` e `metodo`.
+Leia o [exemplo de oito testes](../exemplos/roteiro.json). A ferramenta `consulta_validar_roteiro` recebe um objeto `roteiro` com `parecer`, `versao` e `itens`. Use de 1 a 40 testes por roteiro e divida iniciativas maiores em lotes identificados. IDs usam letras, números, ponto, hífen ou sublinhado, até 48 caracteres. Cada item inclui `id` único, `risco`, `controle` e `metodo`.
 
 | Método | Outros campos | Aplicação |
 | --- | --- | --- |
@@ -27,10 +27,10 @@ Leia o [exemplo de oito testes](../exemplos/roteiro.json). A ferramenta `validar
 | consulta_cloud | alvo, operacao, esperado | Testar campos booleanos dos atalhos abaixo |
 | consulta_cli | alvo, argumentos, esperado | Comparar atributos individuais retornados pelas [CLIs autorizadas](consultas.md) |
 
-`esperado` é um objeto de igualdade exata com 1 a 12 campos. Os pontos nos nomes abaixo fazem parte da chave JSON. Cada teste deve apontar para um recurso e uma regra. Confira os critérios contra o parecer antes de usar. O plugin verifica estrutura e tipos, mas não comprova a autenticidade do parecer nem a correção da análise humana.
+`esperado` é um objeto de igualdade exata com 1 a 12 campos. Os pontos nos nomes abaixo fazem parte da chave JSON. Cada teste deve apontar para um recurso e uma regra. Confira os critérios contra o parecer antes de usar. A ferramenta verifica estrutura e tipos, mas não comprova a autenticidade do parecer nem a correção da análise humana.
 
 - **Atalhos** — aws-identidade aceita contaConfere, azure-conta aceita assinaturaConfere, ambos exigem `true`. aws-bucket aceita bloquearACL, ignorarACL, bloquearPolitica e restringirBucket. aws-trilha aceita ativa e erroEntrega. gcp-sink aceita desativado e possuiFiltro. onprem-pod aceita hostNetwork.
-- **Campos individuais** — a tabela `properties` em [cli.mjs](../.opencode/lib/cli.mjs) define os campos e valores aceitos. Exemplos incluem PolicyStatus.IsPublic e Status em S3, allowBlobPublicAccess e minimumTlsVersion no Azure Storage, public_access_prevention e uniform_bucket_level_access no Google Cloud Storage, public-access-type e versioning no Object Storage da Oracle. Para a OCI, por exemplo, use `["oci","os","bucket","get","--namespace-name",":namespace","--bucket-name",":bucket"]` em oracle-lab com `{"public-access-type":"NoPublicAccess"}`. Revise separadamente políticas e acesso pré-autenticado. O formato da saída pode variar com a versão. Valores ausentes ou desconhecidos permanecem inconclusivos.
+- **Campos individuais** — a tabela `PROPERTIES` em [cli.py](../.opencode/mcp/cli.py) define os campos e valores aceitos. Exemplos incluem PolicyStatus.IsPublic e Status em S3, allowBlobPublicAccess e minimumTlsVersion no Azure Storage, public_access_prevention e uniform_bucket_level_access no Google Cloud Storage, public-access-type e versioning no Object Storage da Oracle. Para a OCI, por exemplo, use `["oci","os","bucket","get","--namespace-name",":namespace","--bucket-name",":bucket"]` em oracle-lab com `{"public-access-type":"NoPublicAccess"}`. Revise separadamente políticas e acesso pré-autenticado. O formato da saída pode variar com a versão. Valores ausentes ou desconhecidos permanecem inconclusivos.
 - **Revisão humana** — use para IAM efetivo, caminhos de rede, conteúdo de logs, acordos contratuais, restauração, retenção, eficácia ou qualquer critério que não possa ser demonstrado por igualdade individual. Não converta uma contagem agregada em prova de sucesso.
 
 Exemplos alternativos de itens, para adaptação ao parecer e aos aliases efetivamente revisados:
@@ -67,9 +67,9 @@ Para conferir um par já gerado, informe ao [validador](../.opencode/agents/vali
 /validar-projeto Execute o roteiro revisado de PC-42 versão 1.0 no escopo do alias auditoria e gere o relatório Word.
 ```
 
-O especialista usa `ler_emissao` para ler o Word e o JSON. A ferramenta `validar_emissao` recebe somente ID, versão e a referência da leitura. O plugin verifica novamente o par e usa o JSON local para executar e gerar o [relatório em Word](documentos.md#relatório-de-validação). Se a emissão mudar, revise a nova versão. Para um roteiro avulso sem Word, `validar_roteiro` recebe diretamente o JSON e retorna a avaliação no chat. Não combine os dois fluxos.
+O especialista usa `documentos_ler_emissao` para ler o Word e o JSON. A ferramenta `consulta_validar_emissao` recebe somente ID, versão e a referência da leitura. O servidor verifica novamente o par e usa o JSON local para executar e gerar o [relatório em Word](documentos.md#relatório-de-validação). Se a emissão mudar, revise a nova versão. Para um roteiro avulso sem Word, `consulta_validar_roteiro` recebe diretamente o JSON e retorna a avaliação no chat. Não combine os dois fluxos.
 
-O [executor](../.opencode/lib/roteiro.mjs) valida todos os itens antes da primeira chamada, preserva a ordem e pede **Allow once** para cada CLI com parecer, versão, teste, alias e operação. Os valores locais são resolvidos no início. Se mudar um alias, recuse o pedido e revise o roteiro antes de reiniciar.
+O [executor](../.opencode/mcp/roteiro.py) valida todos os itens antes da primeira chamada, preserva a ordem e pede uma confirmação individual para cada CLI no confirmador local, com parecer, versão, teste, alias e operação. Os valores locais são resolvidos no início. Se mudar um alias, recuse o pedido e revise o roteiro antes de reiniciar.
 
 | Estado | Significado |
 | --- | --- |

@@ -4,7 +4,7 @@ description: Executa leituras aprovadas com consulta_cli ou consulta_cloud e ori
 ---
 # Leitura OpenShift
 
-Para consultas reais use consulta_cli com o alias local e argumentos em vetor, por exemplo `["oc","get","deployments","--selector","app=exemplo"]`. Para resumos específicos, consulta_cloud mantém os atalhos onprem-pod, onprem-rota e onprem-rede. Consulte docs/consultas.md para conhecer parâmetros e limites. Cada chamada exige Allow once. Em caso de recusa, pare. Os exemplos abaixo são para conferência manual e podem retornar mais dados que o plugin.
+Para consultas reais use consulta_cli com o alias local e argumentos em vetor, por exemplo `["oc","get","deployments","--selector","app=exemplo"]`. Para resumos específicos, consulta_cloud mantém os atalhos onprem-pod, onprem-rota e onprem-rede. Consulte docs/consultas.md para conhecer parâmetros e limites. Cada chamada exige a confirmação do operador no confirmador local. Em caso de recusa, pare. Os exemplos abaixo são para conferência manual e podem retornar mais dados que a ferramenta.
 
 Use oc compatível com o cluster. O analista verifica localmente o contexto e a identidade esperada. Pare em divergência, erro de certificado ou autorização insuficiente. Não use impersonação. A revisão de autorização abaixo verifica a sessão atual e não o acesso da conta do pod.
 

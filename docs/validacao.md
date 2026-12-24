@@ -1,10 +1,9 @@
 # Testes de aceitação
 
-Execute na raiz. Os testes de estrutura e painel usam Python 3.10+. Os testes de consultas usam Node.js 22+ com CLIs simuladas, sem contas reais. Para incluir os testes de documentos, use o interpretador do [ambiente do parecer](documentos.md) com as dependências instaladas. Sem elas, a suíte documental é pulada. O teste opcional usa a interface de depuração do OpenCode 1.x instalado e lê a configuração efetiva. Use um perfil isolado, sem credenciais, plugins ou configurações herdadas.
+Execute na raiz. Os testes usam Python 3.10+. As consultas, os servidores MCP e o confirmador são testados com CLIs simuladas, sem contas reais. Para incluir os testes de documentos, use o interpretador do [ambiente do parecer](documentos.md) com as dependências instaladas. Sem elas, a suíte documental é pulada. O teste opcional usa a interface de depuração do OpenCode 1.x instalado e lê a configuração efetiva. Use um perfil isolado, sem credenciais, plugins, servidores MCP ou configurações herdadas.
 
 ```bash
 python3 -m unittest discover -s tests -v
-node --test tests/*.test.mjs
 TESTAR_OPENCODE=1 python3 -m unittest discover -s tests -v
 ```
 
