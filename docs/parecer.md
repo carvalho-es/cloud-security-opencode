@@ -1,0 +1,81 @@
+# Da solicitação à verificação da implantação
+
+## 1. Emitir o parecer
+
+Envie ao `/parecer` a descrição sanitizada do caso. Inclua objetivo, etapa, serviço e região de cada nuvem, dados e classificação, fluxo entre componentes, exposição, identidades, integrações externas, continuidade e restrições conhecidas. Cite o nome e a versão da política aplicável se houver. Para preparar testes automáticos, indique aliases locais que representem recursos específicos. Não envie segredos, IDs reais ou o arquivo de alvos.
+
+O [especialista](../.opencode/agents/parecer.md) entrega um [parecer](../modelos/parecer.md) e um roteiro em JSON no chat. A equipe guarda ambos no sistema de gestão autorizado. Ao alterar o desenho ou uma regra, registre nova versão. Não há publicação automática nem escrita no repositório.
+
+| Recomendação proposta | Quando usar |
+| --- | --- |
+| Favorável | Desenho suficiente para a etapa, risco residual justificado e sem bloqueio técnico identificado |
+| Favorável com condições | A etapa pode avançar dentro de limites explícitos, com responsáveis, evidências e marcos para saneamento |
+| Desfavorável | Há condição impeditiva demonstrada ou tratamento insuficiente para um risco incompatível com a etapa |
+| Inconclusivo | Faltam fatos decisivos para avaliar o risco. Indique quais informações destravam a análise |
+
+Esses critérios são uma proposta de trabalho. Use a política fornecida quando existir. Registre se a condição vale para o piloto, produção ou operação contínua. Uma recomendação favorável ao desenho não atesta a configuração implantada.
+
+**Exemplo de rastreabilidade** — No [caso fictício](../exemplos/parecer.md), o risco R01 de exposição pública leva à regra C02. T02 examina quatro indicadores de bloqueio e T03 consulta a política do bucket. T04 complementa a avaliação com revisão de permissões efetivas. Nenhuma verificação isolada demonstra que só o parceiro correto tem acesso.
+
+## 2. Conferir o roteiro
+
+Leia o [exemplo de oito testes](../exemplos/roteiro.json). A ferramenta `validar_roteiro` recebe um objeto `roteiro` com `parecer`, `versao` e `itens`. Use de 1 a 40 testes por roteiro e divida iniciativas maiores em lotes identificados. IDs usam letras, números, ponto, hífen ou sublinhado, até 48 caracteres. Cada item inclui `id` único, `risco`, `controle` e `metodo`.
+
+| Método | Outros campos | Aplicação |
+| --- | --- | --- |
+| manual | evidencia | Descreva qual prova o custodiante deve examinar, em até 500 caracteres |
+| consulta_cloud | alvo, operacao, esperado | Testar campos booleanos dos atalhos abaixo |
+| consulta_cli | alvo, argumentos, esperado | Comparar atributos individuais retornados pelas [CLIs autorizadas](consultas.md) |
+
+`esperado` é um objeto de igualdade exata com 1 a 12 campos. Os pontos nos nomes abaixo fazem parte da chave JSON. Cada teste deve apontar para um recurso e uma regra. Confira os critérios contra o parecer antes de usar. O plugin verifica estrutura e tipos, mas não comprova a autenticidade do parecer nem a correção da análise humana.
+
+- **Atalhos** — aws-identidade aceita contaConfere, azure-conta aceita assinaturaConfere, ambos exigem `true`. aws-bucket aceita bloquearACL, ignorarACL, bloquearPolitica e restringirBucket. aws-trilha aceita ativa e erroEntrega. gcp-sink aceita desativado e possuiFiltro. onprem-pod aceita hostNetwork.
+- **Campos individuais** — a tabela `properties` em [cli.mjs](../.opencode/lib/cli.mjs) define os campos e valores aceitos. Exemplos incluem PolicyStatus.IsPublic e Status em S3, allowBlobPublicAccess e minimumTlsVersion no Azure Storage, public_access_prevention e uniform_bucket_level_access no Google Cloud Storage, public-access-type e versioning no Object Storage da Oracle. Para a OCI, por exemplo, use `["oci","os","bucket","get","--namespace-name",":namespace","--bucket-name",":bucket"]` em oracle-lab com `{"public-access-type":"NoPublicAccess"}`. Revise separadamente políticas e acesso pré-autenticado. O formato da saída pode variar com a versão. Valores ausentes ou desconhecidos permanecem inconclusivos.
+- **Revisão humana** — use para IAM efetivo, caminhos de rede, conteúdo de logs, acordos contratuais, restauração, retenção, eficácia ou qualquer critério que não possa ser demonstrado por igualdade individual. Não converta uma contagem agregada em prova de sucesso.
+
+Exemplos alternativos de itens, para adaptação ao parecer e aos aliases efetivamente revisados:
+
+```json
+[
+  {
+    "id": "T-AZ",
+    "risco": "R01",
+    "controle": "C01",
+    "metodo": "consulta_cli",
+    "alvo": "assinatura-lab",
+    "argumentos": ["az", "storage", "account", "show", "--name", ":armazenamento", "--resource-group", ":grupo"],
+    "esperado": {"allowBlobPublicAccess": false, "enableHttpsTrafficOnly": true}
+  },
+  {
+    "id": "T-GCP",
+    "risco": "R01",
+    "controle": "C02",
+    "metodo": "consulta_cli",
+    "alvo": "projeto-lab",
+    "argumentos": ["gcloud", "storage", "buckets", "describe", ":bucket"],
+    "esperado": {"public_access_prevention": "enforced"}
+  }
+]
+```
+
+## 3. Validar depois da implantação
+
+Em uma simulação, use `/validar-projeto Simule exemplos/parecer.md e exemplos/roteiro.json. Não consulte ambientes.` Para execução real, indique explicitamente a versão aceita, as regras, o ambiente, os aliases e o roteiro revisado no contexto autorizado. Por exemplo, `/validar-projeto Execute o roteiro revisado da versão 2.0 do parecer PC-42 apresentado nesta sessão. Registre cada desvio.`
+
+O [validador](../.opencode/agents/validador.md) deve conferir o escopo e acionar a ferramenta uma vez para o roteiro. O [executor](../.opencode/lib/roteiro.mjs) valida todos os itens antes da primeira chamada, preserva a ordem e pede **Allow once** para cada CLI com parecer, versão, teste, alias e operação. Os valores locais são resolvidos no início. Se mudar um alias, recuse o pedido e revise o roteiro antes de reiniciar.
+
+| Estado | Significado |
+| --- | --- |
+| ATENDIDO | Todos os valores verificados coincidiram com os critérios do teste |
+| DESVIO | Pelo menos um valor conhecido divergiu, mesmo que falte outro campo |
+| INCONCLUSIVO | Falta campo, confirmação ou resposta válida |
+| PENDENTE_MANUAL | A etapa exige revisão humana |
+| NAO_EXECUTADO | Uma interrupção impediu o início do teste |
+
+Recusa, cancelamento, erro de execução ou divergência na confirmação da conta ou assinatura interrompem as próximas chamadas. Desvios de configuração são registrados e a sequência pode continuar com nova permissão. Uma lacuna não constitui desvio comprovado nem atendimento. Não há retomada automática.
+
+O [relatório](../modelos/validacao.md) deve vincular cada condição pendente ao responsável e ao reteste. A ferramenta não altera a nuvem, não cria exceção, não aceita risco e não libera produção.
+
+## Referências
+
+A análise pode usar [NIST SP 800-30 Rev. 1](https://csrc.nist.gov/pubs/sp/800/30/r1/final) para risco e [NIST SP 800-53A Rev. 5](https://csrc.nist.gov/pubs/sp/800/53/a/r5/final) para desenho da avaliação, em conjunto com o [guia de controles](controles.md). Para arquitetura, confira [AWS](https://docs.aws.amazon.com/wellarchitected/latest/security-pillar/welcome.html), [Azure](https://learn.microsoft.com/en-us/azure/well-architected/security/) e [Google Cloud](https://docs.cloud.google.com/architecture/framework/security). Para os exemplos de armazenamento, consulte [bloqueio público S3](https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html), [Azure Storage](https://learn.microsoft.com/en-us/azure/storage/blobs/anonymous-read-access-prevent) e [Cloud Storage](https://docs.cloud.google.com/storage/docs/public-access-prevention).

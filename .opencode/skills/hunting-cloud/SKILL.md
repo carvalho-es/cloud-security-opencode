@@ -11,7 +11,8 @@ Use modelos/hunting.md. Escreva um comportamento verificável em ativos próprio
 | Perda de auditoria AWS | Alteração de trail ou seletores | Entrega e destino antes e depois | Migração com cobertura paralela |
 | Privilégio Azure além da janela | AzureActivity e ativações PIM | Escopo e duração vigentes | Plantão aprovado |
 | Acesso novo em projeto GCP | Mudança de política em Admin Activity | Diferença de membros e uso posterior nos logs disponíveis | Reconciliação por IaC |
-| Carga OCP fora do padrão | Admissão com SCC diferente | Digest, revisão do controlador e auditoria | Atualização de operador aprovada |
+| Mudança de acesso na OCI | Evento de IAM no Audit | Política efetiva e alcance pelos compartments | Alteração versionada pela equipe de identidade |
+| Carga OpenShift fora do padrão | Admissão com SCC diferente | Digest, revisão do controlador e auditoria | Atualização de operador aprovada |
 
 Compare com períodos de atividade equivalentes por equipe, papel, região e tipo de carga. Registre o denominador, lacunas e mudanças de instrumentação. Use kql quando compatível. Correlacione sucesso, mudança persistente e uso posterior como eventos distintos. Dados de sessão não identificam sozinhos a pessoa responsável.
 

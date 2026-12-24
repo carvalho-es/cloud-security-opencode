@@ -18,11 +18,17 @@ class TestProjeto(unittest.TestCase):
         self.assertEqual(CONFIG["default_agent"], "cloud-soc")
         self.assertEqual(CONFIG["share"], "disabled")
         self.assertNotIn("model", CONFIG)
-        self.assertTrue({"ocp", "aws", "gcp", "azure"} <= AGENTES.keys())
+        self.assertTrue({"oci", "onprem", "aws", "gcp", "azure"} <= AGENTES.keys())
+        self.assertTrue({"oci", "onprem", "parecer", "validar-projeto"} <= COMANDOS.keys())
+        self.assertNotIn("ocp", AGENTES)
+        self.assertNotIn("ocp", COMANDOS)
         regras = CONFIG["permission"]
         self.assertEqual(next(iter(regras)), "*")
         self.assertEqual(regras["*"], "deny")
-        self.assertEqual(set(regras), {"*", "read", "question", "skill", "task", "consulta_cloud", "consulta_cloud *"})
+        self.assertEqual(set(regras), {"*", "read", "question", "skill", "task", "consulta_cloud", "consulta_cloud *", "consulta_cli", "consulta_cli *", "validar_roteiro"})
+        self.assertEqual(regras["validar_roteiro"], "ask")
+        self.assertEqual(regras["consulta_cli"], "ask")
+        self.assertEqual(regras["consulta_cli *"], "ask")
         self.assertEqual(regras["consulta_cloud"], "ask")
         self.assertEqual(regras["consulta_cloud *"], "ask")
         self.assertEqual(regras["read"]["*"], "deny")
@@ -75,7 +81,7 @@ class TestProjeto(unittest.TestCase):
             self.assertEqual(agente["mode"], "primary" if principal else "subagent")
             ferramentas = agente["tools"]
             self.assertTrue(ferramentas["skill"] and ferramentas["read"])
-            self.assertTrue(ferramentas["consulta_cloud"])
+            self.assertTrue(ferramentas["consulta_cloud"] and ferramentas["consulta_cli"] and ferramentas["validar_roteiro"])
             self.assertEqual(ferramentas["task"], principal)
             for acao in ["edit", "write", "bash", "webfetch", "websearch"]:
                 self.assertFalse(ferramentas[acao], (nome, acao))

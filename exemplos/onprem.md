@@ -1,6 +1,6 @@
 # Plantão fictício de plataforma
 
-Às 10h20 UTC de 12/01/2026 o monitoramento indicou mudança de SCC no projeto atlas de um cluster privado OCP 4.19. A aplicação está disponível. O turno termina às 11h UTC.
+Às 10h20 UTC de 12/01/2026 o monitoramento indicou mudança de SCC no projeto atlas de um cluster on-premises na nuvem privada AWS com OpenShift 4.19. A aplicação está disponível. O turno termina às 11h UTC.
 
 | Hora UTC | Fonte | Evidência sanitizada |
 | --- | --- | --- |

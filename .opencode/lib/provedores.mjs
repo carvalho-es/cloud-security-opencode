@@ -4,10 +4,10 @@ import { promisify } from "node:util"
 
 const invoke = promisify(execFile)
 const name = /^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}$/
-const dns = /^[a-z0-9][a-z0-9.-]{0,251}[a-z0-9]$/
-const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i
+export const dns = /^[a-z0-9][a-z0-9.-]{0,251}[a-z0-9]$/
+export const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i
 
-function field(value, pattern = name) {
+export function field(value, pattern = name) {
   if (typeof value !== "string" || value.length > 1024 || !pattern.test(value)) throw new Error("Campo inválido")
   return value
 }
@@ -102,25 +102,29 @@ export const operations = {
     eventos: array(x).length, limiteAtingido: x.length >= 50,
     erros: x.filter(e => e.protoPayload?.status?.code > 0).length,
   })),
-  "ocp-pod": t => oc(t, "pod", "pod",
+  "onprem-pod": t => oc(t, "pod", "pod",
     '{.metadata.annotations.openshift\\.io/scc}{"|"}{.spec.hostNetwork}', text => {
       const [scc, host] = text.split("|")
       return { scc: choice(scc, ["privileged", "anyuid", "restricted", "restricted-v2", "nonroot", "nonroot-v2", "hostnetwork", "hostnetwork-v2"]),
         hostNetwork: host === "true" ? true : host === "false" ? false : null }
     }),
-  "ocp-rota": t => oc(t, "route", "rota",
+  "onprem-rota": t => oc(t, "route", "rota",
     '{.spec.tls.termination}{"|"}{.spec.tls.insecureEdgeTerminationPolicy}', text => {
       const [tls, http] = text.split("|")
       return { tls: choice(tls, ["edge", "passthrough", "reencrypt"]), http: choice(http, ["Allow", "Redirect", "None"]) }
     }),
-  "ocp-rede": t => oc(t, "networkpolicy", null, '{range .items[*]}{"x"}{end}', text => {
+  "onprem-rede": t => oc(t, "networkpolicy", null, '{range .items[*]}{"x"}{end}', text => {
     if (!/^x*$/.test(text)) throw new Error("Formato inválido")
     return { politicas: text.length }
   }),
 }
 
 export function prepare(operation, target) {
-  if (!Object.hasOwn(operations, operation) || target.provedor !== operation.split("-")[0]) {
+  // A configuração antiga usava ocp para OpenShift. Nunca encaminhe esses alvos à Oracle.
+  if (typeof operation !== "string") throw new Error("Operação inválida")
+  operation = operation.replace(/^ocp-/, "onprem-")
+  const provider = target.provedor === "ocp" ? "onprem" : target.provedor
+  if (!Object.hasOwn(operations, operation) || provider !== operation.split("-")[0]) {
     throw new Error("Operação incompatível")
   }
   return operations[operation](target)

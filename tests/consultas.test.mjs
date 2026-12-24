@@ -55,7 +55,7 @@ test("só executa com confirmação vinculada e sem cancelamento", async () => {
 test("rejeita verbos, flags, alvos e provedores inválidos antes da autorização", async () => {
   const { query, calls, prompts } = fixture()
   for (const patch of [
-    { operacao: "aws-delete-bucket" }, { operacao: "ocp-pod" }, { operacao: "__proto__" },
+    { operacao: "aws-delete-bucket" }, { operacao: "onprem-pod" }, { operacao: "__proto__" },
     { alvo: "inexistente" }, { alvo: "auditoria; echo teste" }, { flags: "--debug" },
     { operacao: "aws-trilha && echo teste" }, { alvo: "../auditoria" },
   ]) await query("once", { ...request, ...patch })
@@ -77,9 +77,9 @@ test("catálogo de leitura e projeções para os quatro provedores", () => {
     "azure-atividade": ["az monitor activity-log list", [{ status: { value: "Failed" } }], { eventos: 1, limiteAtingido: false, falhas: 1 }],
     "gcp-sink": ["gcloud logging sinks describe", { filter: "privado" }, { desativado: false, exclusoes: 0, possuiFiltro: true }],
     "gcp-iam": ["gcloud logging read", [{ protoPayload: { status: { code: 7 } } }], { eventos: 1, limiteAtingido: false, erros: 1 }],
-    "ocp-pod": ["oc get pod", "privado|false", { scc: "outro ou ausente", hostNetwork: false }],
-    "ocp-rota": ["oc get route", "edge|Redirect", { tls: "edge", http: "Redirect" }],
-    "ocp-rede": ["oc get networkpolicy", "xxx", { politicas: 3 }],
+    "onprem-pod": ["oc get pod", "privado|false", { scc: "outro ou ausente", hostNetwork: false }],
+    "onprem-rota": ["oc get route", "edge|Redirect", { tls: "edge", http: "Redirect" }],
+    "onprem-rede": ["oc get networkpolicy", "xxx", { politicas: 3 }],
   }
   assert.deepEqual(Object.keys(operations).sort(), Object.keys(known).sort())
   for (const [operation, [command, input, summary]] of Object.entries(known)) {

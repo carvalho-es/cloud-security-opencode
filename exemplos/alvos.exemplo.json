@@ -10,19 +10,36 @@
   "assinatura-lab": {
     "provedor": "azure",
     "assinatura": "00000000-0000-0000-0000-000000000000",
-    "recurso": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/exemplo/providers/Microsoft.Storage/storageAccounts/exemplo"
+    "recurso": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/exemplo/providers/Microsoft.Storage/storageAccounts/exemplo",
+    "valores": {
+      "armazenamento": "exemplo",
+      "grupo": "exemplo",
+      "workspace": "workspace-exemplo"
+    }
   },
   "projeto-lab": {
     "provedor": "gcp",
     "projeto": "projeto-exemplo",
     "conta": "leitura@example.invalid",
-    "sink": "sink-exemplo"
+    "sink": "sink-exemplo",
+    "bucket": "bucket-exemplo"
   },
   "cluster-lab": {
-    "provedor": "ocp",
+    "provedor": "onprem",
     "contexto": "contexto-leitura",
     "projeto": "projeto-exemplo",
     "pod": "pod-exemplo",
     "rota": "rota-exemplo"
+  },
+  "oracle-lab": {
+    "provedor": "oci",
+    "perfil": "LEITURA",
+    "regiao": "sa-saopaulo-1",
+    "compartimento": "ocid1.compartment.oc1..exemplo",
+    "bucket": "bucket-exemplo",
+    "valores": {
+      "namespace": "exemplo",
+      "vcn": "ocid1.vcn.oc1.sa-saopaulo-1.exemplo"
+    }
   }
 }

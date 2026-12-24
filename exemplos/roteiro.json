@@ -1,0 +1,98 @@
+{
+  "parecer": "PC-EXEMPLO",
+  "versao": "1.0",
+  "itens": [
+    {
+      "id": "T01",
+      "risco": "R01",
+      "controle": "C01",
+      "metodo": "consulta_cloud",
+      "alvo": "auditoria",
+      "operacao": "aws-identidade",
+      "esperado": {
+        "contaConfere": true
+      }
+    },
+    {
+      "id": "T02",
+      "risco": "R01",
+      "controle": "C02",
+      "metodo": "consulta_cloud",
+      "alvo": "auditoria",
+      "operacao": "aws-bucket",
+      "esperado": {
+        "bloquearACL": true,
+        "ignorarACL": true,
+        "bloquearPolitica": true,
+        "restringirBucket": true
+      }
+    },
+    {
+      "id": "T03",
+      "risco": "R01",
+      "controle": "C02",
+      "metodo": "consulta_cli",
+      "alvo": "auditoria",
+      "argumentos": [
+        "aws",
+        "s3api",
+        "get-bucket-policy-status",
+        "--bucket",
+        ":bucket"
+      ],
+      "esperado": {
+        "PolicyStatus.IsPublic": false
+      }
+    },
+    {
+      "id": "T04",
+      "risco": "R02",
+      "controle": "C03",
+      "metodo": "manual",
+      "evidencia": "Conferir política efetiva, expiração das sessões e escopo do acesso do parceiro com o dono de IAM."
+    },
+    {
+      "id": "T05",
+      "risco": "R03",
+      "controle": "C04",
+      "metodo": "consulta_cloud",
+      "alvo": "auditoria",
+      "operacao": "aws-trilha",
+      "esperado": {
+        "ativa": true,
+        "erroEntrega": false
+      }
+    },
+    {
+      "id": "T06",
+      "risco": "R03",
+      "controle": "C04",
+      "metodo": "manual",
+      "evidencia": "Correlacionar um evento de dados S3 conhecido com o destino SIEM e documentar atraso e retenção."
+    },
+    {
+      "id": "T07",
+      "risco": "R04",
+      "controle": "C05",
+      "metodo": "consulta_cli",
+      "alvo": "auditoria",
+      "argumentos": [
+        "aws",
+        "s3api",
+        "get-bucket-versioning",
+        "--bucket",
+        ":bucket"
+      ],
+      "esperado": {
+        "Status": "Enabled"
+      }
+    },
+    {
+      "id": "T08",
+      "risco": "R04",
+      "controle": "C05",
+      "metodo": "manual",
+      "evidencia": "Examinar regra de expiração de versões, teste de recuperação e descarte conforme prazo aprovado."
+    }
+  ]
+}

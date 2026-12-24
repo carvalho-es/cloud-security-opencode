@@ -18,6 +18,11 @@ Consulte a versão aplicável no ambiente autorizado. Os agentes não precisam n
 - [IAM](https://docs.cloud.google.com/iam/docs/overview), [Cloud Audit Logs](https://docs.cloud.google.com/logging/docs/audit) e [Security Command Center](https://docs.cloud.google.com/security-command-center/docs/concepts-security-command-center-overview).
 - gcloud para [consultar eventos](https://docs.cloud.google.com/sdk/gcloud/reference/logging/read) e [descrever o encaminhamento](https://docs.cloud.google.com/sdk/gcloud/reference/logging/sinks/describe).
 
+## Oracle Cloud Infrastructure
+
+- [Políticas de IAM](https://docs.oracle.com/en-us/iaas/Content/Identity/Concepts/policies.htm), [Cloud Guard](https://docs.oracle.com/en-us/iaas/Content/cloud-guard/using/part-start.htm), [Security Zones](https://docs.oracle.com/en-us/iaas/security-zone/using/security-zones.htm) e [cobertura do Audit](https://docs.oracle.com/en-us/iaas/Content/Audit/Concepts/auditoverview.htm).
+- OCI CLI para [instâncias](https://docs.oracle.com/en-us/iaas/tools/oci-cli/latest/oci_cli_docs/cmdref/compute/instance/list.html), [políticas](https://docs.oracle.com/en-us/iaas/tools/oci-cli/latest/oci_cli_docs/cmdref/iam/policy/list.html), [achados](https://docs.oracle.com/en-us/iaas/tools/oci-cli/latest/oci_cli_docs/cmdref/cloud-guard/problem/list.html), [listas de segurança](https://docs.oracle.com/en-us/iaas/tools/oci-cli/latest/oci_cli_docs/cmdref/network/security-list/list.html), [eventos](https://docs.oracle.com/en-us/iaas/tools/oci-cli/latest/oci_cli_docs/cmdref/audit/event/list.html) e [buckets](https://docs.oracle.com/en-us/iaas/tools/oci-cli/latest/oci_cli_docs/cmdref/os/bucket/get.html).
+
 ## Nuvem privada
 
 - Exemplos de referência do OpenShift 4.19 para [SCC](https://docs.redhat.com/en/documentation/openshift_container_platform/4.19/html/authentication_and_authorization/managing-pod-security-policies), [auditoria](https://docs.redhat.com/en/documentation/openshift_container_platform/4.19/html/security_and_compliance/audit-log-view), [Compliance Operator](https://docs.redhat.com/en/documentation/openshift_container_platform/4.19/html/security_and_compliance/compliance-operator) e [CLI oc](https://docs.redhat.com/en/documentation/openshift_container_platform/4.19/html/cli_tools/openshift-cli-oc). Selecione a versão instalada antes de interpretar padrões.

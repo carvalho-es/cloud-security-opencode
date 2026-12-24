@@ -31,8 +31,11 @@
       "resposta-incidentes": "allow",
       "revisao-iac": "allow",
       "revisao-iam": "allow",
-      "seguranca-ocp": "allow",
-      "vulnerabilidades": "allow"
+      "seguranca-openshift": "allow",
+      "vulnerabilidades": "allow",
+      "parecer-cloud": "allow",
+      "validacao-cloud": "allow",
+      "oci-cli": "allow"
     },
     "question": "allow",
     "task": {
@@ -40,12 +43,18 @@
       "aws": "allow",
       "azure": "allow",
       "gcp": "allow",
-      "ocp": "allow",
+      "onprem": "allow",
       "deteccao": "allow",
       "governanca": "allow",
-      "resposta": "allow"
+      "resposta": "allow",
+      "parecer": "allow",
+      "validador": "allow",
+      "oci": "allow"
     },
     "consulta_cloud": "ask",
-    "consulta_cloud *": "ask"
+    "consulta_cloud *": "ask",
+    "consulta_cli": "ask",
+    "consulta_cli *": "ask",
+    "validar_roteiro": "ask"
   }
 }

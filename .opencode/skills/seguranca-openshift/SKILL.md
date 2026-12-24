@@ -1,8 +1,10 @@
 ---
-name: seguranca-ocp
+name: seguranca-openshift
 description: Revisa nuvem privada OpenShift com foco em SCC, isolamento, operadores, identidade, rede e recuperação.
 ---
-# OpenShift autogerenciado
+# OpenShift on-premises em nuvem privada AWS
+
+Separe a admissão e a rede do cluster da conectividade com a camada AWS. Confirme as dependências regionais, quem opera o hardware e o que continua funcionando se o enlace externo cair. Não deduza a topologia pelo nome do provedor.
 
 Solicite versão e topologia pseudonimizadas. Use oc-cli para leituras pontuais. Trabalhe com uma carga e um projeto por vez, ampliando apenas com evidência compartilhada.
 
@@ -13,4 +15,4 @@ Solicite versão e topologia pseudonimizadas. Use oc-cli para leituras pontuais.
 5. **Plataforma.** Compare saúde dos operadores, atualização de nós, certificados, auditoria, proteção de etcd, backups de volumes e último teste de restauração. Identifique dependências externas de identidade, DNS, storage, energia e hipervisor.
 6. **Conformidade.** Anote perfil, tailoring, versão e data do Compliance Operator. Separe FAIL de MANUAL, ERROR e NOT-APPLICABLE. Uma remediação que afeta nós exige avaliação de disponibilidade e janela.
 
-Entregue escopo por camada, teste mínimo, impacto e evidência de encerramento. Exemplo em exemplos/ocp.md. Confirme detalhes na versão instalada usando docs/fontes.md.
+Entregue escopo por camada, teste mínimo, impacto e evidência de encerramento. Exemplo em exemplos/onprem.md. Confirme detalhes na versão instalada usando docs/fontes.md.

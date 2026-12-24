@@ -2,7 +2,7 @@
   {"ativo":"aws-a", "controle":"logs", "estado":"atendido"},
   {"ativo":"azure-b", "controle":"logs", "estado":"desvio", "prazo":"2026-01-10", "excecao_ate":"2026-01-11"},
   {"ativo":"gcp-c", "controle":"logs", "estado":"desconhecido"},
-  {"ativo":"ocp-d", "controle":"logs", "estado":"atendido"},
-  {"ativo":"ocp-d", "controle":"acesso", "estado":"desvio", "prazo":"2026-01-20", "excecao_ate":"2026-01-12"},
+  {"ativo":"onprem-d", "controle":"logs", "estado":"atendido"},
+  {"ativo":"onprem-d", "controle":"acesso", "estado":"desvio", "prazo":"2026-01-20", "excecao_ate":"2026-01-12"},
   {"ativo":"aws-a", "controle":"scc", "estado":"nao_aplicavel"}
 ]

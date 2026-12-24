@@ -2,6 +2,8 @@ import { randomUUID } from "node:crypto"
 import { readFile } from "node:fs/promises"
 import { homedir } from "node:os"
 import { join } from "node:path"
+import { validate } from "./roteiro.mjs"
+import { prepareCLI } from "./cli.mjs"
 import { operations, prepare, run } from "./provedores.mjs"
 
 async function targets() {
@@ -15,6 +17,53 @@ const blocked = "Consulta não executada. É necessária uma autorização indiv
 // Vincule a resposta explícita à sessão e à solicitação única desta execução.
 export function createPlugin(load = targets, executePlan = run) {
   const pending = new Map()
+  const alias = { type: "string", pattern: aliasPattern.source, description: "Alias cadastrado localmente pelo operador" }
+  async function execute(tool, args, ctx) {
+    if (tool === "consulta_cloud" && typeof args?.operacao === "string") {
+      args = { ...args, operacao: args.operacao.replace(/^ocp-/, "onprem-") }
+    }
+    const dynamic = tool === "consulta_cli"
+    if (!args || typeof args.alvo !== "string" || !aliasPattern.test(args.alvo)
+        || Object.keys(args).length !== 2
+        || (dynamic ? !Array.isArray(args.argumentos)
+          : typeof args.operacao !== "string" || !Object.hasOwn(operations, args.operacao))) {
+      return "Operação ou argumentos inválidos. Nenhum comando executado."
+    }
+    let plan
+    try {
+      const config = await load()
+      if (!Object.hasOwn(config, args.alvo)) throw new Error()
+      plan = dynamic ? prepareCLI(args.argumentos, config[args.alvo]) : prepare(args.operacao, config[args.alvo])
+    } catch {
+      return "Alvo, comando ou parâmetros sem validação de leitura. Confira alvos.json e docs/consultas.md fora do chat."
+    }
+
+    return perform(tool, args.alvo, plan, ctx)
+  }
+
+  async function perform(tool, alvo, plan, ctx, prefix = "") {
+    if (ctx.abort.aborted || process.argv.some(arg => /^--(auto|yolo|dangerously-skip-permissions)(=|$)/.test(arg))) return blocked
+    const consultaID = randomUUID()
+    // A TUI 1.x exibe o nome da permissão para ferramentas personalizadas.
+    const permission = tool + " " + prefix + alvo + " | " + plan.label + " | Allow once"
+    let confirm
+    const answer = new Promise(resolve => { confirm = resolve })
+    pending.set(consultaID, { session: ctx.sessionID, permission, confirm })
+    let timer
+    try {
+      await ctx.ask({ permission, patterns: [consultaID], always: [], metadata: { consultaID } })
+      // Os eventos do plugin podem chegar logo depois de ask().
+      const expired = new Promise(resolve => { timer = setTimeout(() => resolve(false), 1500) })
+      if (!await Promise.race([answer, expired]) || ctx.abort.aborted) return blocked
+    } catch {
+      return blocked
+    } finally {
+      clearTimeout(timer)
+      pending.delete(consultaID)
+    }
+    return executePlan(plan, ctx.abort)
+  }
+
   return {
     async event({ event }) {
       const p = event.properties
@@ -37,46 +86,43 @@ export function createPlugin(load = targets, executePlan = run) {
         description: "Uma consulta de leitura a um alvo local por alias. Exige Allow once a cada chamada. Nunca informe IDs reais, flags ou comandos.",
         args: {
           operacao: { type: "string", enum: Object.keys(operations) },
-          alvo: { type: "string", pattern: aliasPattern.source, description: "Alias cadastrado localmente pelo operador" },
+          alvo: alias,
+        },
+        execute: (args, ctx) => execute("consulta_cloud", args, ctx),
+      },
+      validar_roteiro: {
+        description: "Executa o roteiro JSON de um parecer já revisado. Cada etapa de CLI exige confirmação independente. Use apenas após pedido de validação. Veja docs/parecer.md.",
+        args: {
+          roteiro: {
+            type: "object", required: ["parecer", "versao", "itens"],
+            properties: {
+              parecer: { type: "string" }, versao: { type: "string" },
+              itens: { type: "array", items: { type: "object" }, minItems: 1, maxItems: 40 },
+            },
+          },
         },
         async execute(args, ctx) {
-          if (!args || typeof args.alvo !== "string" || !aliasPattern.test(args.alvo)
-              || typeof args.operacao !== "string" || !Object.hasOwn(operations, args.operacao)
-              || Object.keys(args).length !== 2) {
-            return "Operação ou argumentos inválidos. Nenhum comando executado."
-          }
-          if (ctx.abort.aborted || process.argv.some(arg => /^--(auto|yolo|dangerously-skip-permissions)(=|$)/.test(arg))) {
-            return blocked
-          }
-          let plan
           try {
-            const config = await load()
-            if (!Object.hasOwn(config, args.alvo)) throw new Error()
-            plan = prepare(args.operacao, config[args.alvo])
+            if (Object.keys(args).length !== 1) throw new Error()
+            const script = structuredClone(args.roteiro)
+            const config = script.itens.every(i => i.metodo === "manual") ? {} : await load()
+            return await validate(script, config, async (method, item, plan) => {
+              const prefix = script.parecer + "/" + script.versao + "/" + item.id + " "
+              const output = await perform(method, item.alvo, plan, ctx, prefix)
+              return output === blocked ? null : output
+            })
           } catch {
-            return "Alvo local ausente ou incompatível. Confira alvos.json e docs/consultas.md fora do chat."
+            return "Não foi possível validar o roteiro. Confira o formato, os alvos locais, as operações e os campos em docs/parecer.md."
           }
-
-          const consultaID = randomUUID()
-          // A TUI 1.x exibe o nome da permissão para ferramentas personalizadas.
-          const permission = "consulta_cloud " + args.alvo + " | " + plan.label + " | Allow once"
-          let confirm
-          const answer = new Promise(resolve => { confirm = resolve })
-          pending.set(consultaID, { session: ctx.sessionID, permission, confirm })
-          let timer
-          try {
-            await ctx.ask({ permission, patterns: [consultaID], always: [], metadata: { consultaID } })
-            // Os eventos do plugin podem chegar logo depois de ask().
-            const expired = new Promise(resolve => { timer = setTimeout(() => resolve(false), 1500) })
-            if (!await Promise.race([answer, expired]) || ctx.abort.aborted) return blocked
-          } catch {
-            return blocked
-          } finally {
-            clearTimeout(timer)
-            pending.delete(consultaID)
-          }
-          return executePlan(plan, ctx.abort)
         },
+      },
+      consulta_cli: {
+        description: "Uma leitura por chamada com Allow once. Passe o alias e o vetor completo, por exemplo [\"aws\",\"ec2\",\"describe-instances\"] ou [\"oc\",\"get\",\"pods\"]. Consulte docs/consultas.md. Sem shell, IDs reais ou flags de contexto.",
+        args: {
+          alvo: alias,
+          argumentos: { type: "array", items: { type: "string" }, minItems: 2, maxItems: 48 },
+        },
+        execute: (args, ctx) => execute("consulta_cli", args, ctx),
       },
     },
   }
